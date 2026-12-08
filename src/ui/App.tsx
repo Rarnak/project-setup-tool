@@ -23,25 +23,25 @@ export default function App() {
   const allCompleted = statuses.every((status) => status === "completed");
   const Page = pages[step];
 
-  // function advance() {
-  //   // Preview only: no real operation is performed.
-  //   setStatuses(previous => previous.map((status, i) => i === step ? 'completed' : status))
-  //   setStep(step + 1)
-  // }
-
   function advance() {
-    const nextStatuses = statuses.map((status, i) =>
-      i === step ? "completed" : status,
-    );
-
-    setStatuses(nextStatuses);
-
-    const nextPendingStep = nextStatuses.findIndex(
-      (status) => status !== "completed",
-    );
-
-    setStep(nextPendingStep === -1 ? steps.length : nextPendingStep);
+    // Preview only: no real operation is performed.
+    setStatuses(previous => previous.map((status, i) => i === step ? 'completed' : status))
+    setStep(step + 1)
   }
+
+  // function advance() {
+  //   const nextStatuses = statuses.map((status, i) =>
+  //     i === step ? "completed" : status,
+  //   );
+
+  //   setStatuses(nextStatuses);
+
+  //   const nextPendingStep = nextStatuses.findIndex(
+  //     (status) => status !== "completed",
+  //   );
+
+  //   setStep(nextPendingStep === -1 ? steps.length : nextPendingStep);
+  // }
 
   function reset() {
     setStep(-1);
@@ -73,7 +73,7 @@ export default function App() {
             <div className="progress-row">
               <Timeline statuses={statuses} />
               <span>
-                {isFinished ? "Summary" : `Step ${step + 1} of ${steps.length}`}
+                {isFinished ? "Completed" : `Step ${step + 1} of ${steps.length}`}
               </span>
             </div>
             <div className="panel" key={step}>
