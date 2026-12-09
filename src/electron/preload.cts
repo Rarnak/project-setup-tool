@@ -1,0 +1,14 @@
+import { contextBridge, ipcRenderer } from "electron";
+
+export type lsResult = { ok: boolean, output: string }
+
+// Expose ONLY specific, narrow functions to the renderer.
+// Never expose `ipcRenderer` itself, or any page could send arbitrary messages to main.
+// Docs: https://www.electronjs.org/docs/latest/api/context-bridge
+
+contextBridge.exposeInMainWorld("electronAPI", {
+    // invoke() returns a Promise that resolves with the handler's return value in main
+    selectFolder: (): Promise<string | null> => ipcRenderer.invoke("dialog:selectFolder"),
+
+    listDir: (cwd: string) : Promise<lsResult> => ipcRenderer.invoke("shell:ls",cwd)
+})
