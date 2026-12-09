@@ -10,5 +10,5 @@ contextBridge.exposeInMainWorld("electronAPI", {
     // invoke() returns a Promise that resolves with the handler's return value in main
     selectFolder: (): Promise<string | null> => ipcRenderer.invoke("dialog:selectFolder"),
 
-    listDir: (cwd: string) : Promise<lsResult> => ipcRenderer.invoke("shell:ls",cwd)
+    listDirectory: (cwd: string) : Promise<lsResult> => ipcRenderer.invoke("shell:ls",cwd)
 })

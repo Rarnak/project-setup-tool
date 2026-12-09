@@ -47,7 +47,7 @@ function createWindow() {
 
         const [file, args] = process.platform === "win32" ?
             ["cmd.exe", ["/c", "dir"]] :
-            ["ls", ["-ls"]]
+            ["ls", ["-1sh"]]
 
         // execFile does not spawn a shell and tages args as array
         return new Promise<{ ok: boolean, output: string }>((resolve) => {

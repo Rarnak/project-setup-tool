@@ -8,10 +8,18 @@ import EnvSetup from "./pages/EnvSetup";
 import BuildProject from "./pages/BuildProject";
 import OleSetup from "./pages/OleSetup";
 import S3Setup from "./pages/S3Setup";
-import icon from "./assets/icon.png"
+import icon from "./assets/icon.png";
 import "./App.css";
+import type { ComponentType } from "react";
 
-const pages = [ProjectSource, EnvSetup, BuildProject, OleSetup, S3Setup];
+// pages receive the folder (path)
+const pages: ComponentType<{ folder: string }>[] = [
+  ProjectSource,
+  EnvSetup,
+  BuildProject,
+  OleSetup,
+  S3Setup,
+];
 const initialStatuses = (): Status[] => steps.map(() => "pending");
 
 export default function App() {
@@ -24,10 +32,18 @@ export default function App() {
   const allCompleted = statuses.every((status) => status === "completed");
   const Page = pages[step];
 
+  async function browse() {
+    // opens native dialog box, resolves null if cancelled
+    const selected = await window.electronAPI.selectFolder();
+    if (selected) setFolder(selected);
+  }
+
   function advance() {
     // Preview only: no real operation is performed.
-    setStatuses(previous => previous.map((status, i) => i === step ? 'completed' : status))
-    setStep(step + 1)
+    setStatuses((previous) =>
+      previous.map((status, i) => (i === step ? "completed" : status)),
+    );
+    setStep(step + 1);
   }
 
   // function advance() {
@@ -66,6 +82,7 @@ export default function App() {
           folder={folder}
           onFolderChange={setFolder}
           onStart={() => setStep(0)}
+          onBrowse={browse}
           icon={icon}
         />
       ) : (
@@ -75,7 +92,9 @@ export default function App() {
             <div className="progress-row">
               <Timeline statuses={statuses} />
               <span>
-                {isFinished ? "Completed" : `Step ${step + 1} of ${steps.length}`}
+                {isFinished
+                  ? "Completed"
+                  : `Step ${step + 1} of ${steps.length}`}
               </span>
             </div>
             <div className="panel" key={step}>
@@ -90,7 +109,7 @@ export default function App() {
                   </p>
                 </div>
               ) : (
-                <Page />
+                <Page folder={folder} />
               )}
             </div>
             <footer className="actions">
