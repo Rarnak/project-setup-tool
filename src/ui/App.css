@@ -99,12 +99,18 @@ p {
 .brand-mark {
   display: grid;
   place-items: center;
-  width: 29px;
-  height: 29px;
-  background: #30364b;
+  width: 40px;
+  height: 40px;
+  background: #202328;
   color: #b4c0ff;
   border-radius: 8px;
   font-size: 25px;
+}
+
+.brand-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .top-caption,
@@ -133,13 +139,19 @@ p {
 .home-icon {
   display: grid;
   place-items: center;
-  background: #30364b;
+  background: #23252a;
   color: #b4c0ff;
   width: 48px;
   height: 48px;
   border-radius: 12px;
   font-size: 36px;
   margin-bottom: 19px;
+}
+
+.home-icon img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
 }
 
 .home-card label,

@@ -8,6 +8,7 @@ import EnvSetup from "./pages/EnvSetup";
 import BuildProject from "./pages/BuildProject";
 import OleSetup from "./pages/OleSetup";
 import S3Setup from "./pages/S3Setup";
+import icon from "./assets/icon.png"
 import "./App.css";
 
 const pages = [ProjectSource, EnvSetup, BuildProject, OleSetup, S3Setup];
@@ -54,9 +55,9 @@ export default function App() {
       <header className="topbar">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true">
-            ◇
+            <img src={icon} alt="logo" />
           </span>{" "}
-          Project Setup
+          Edutech Learn Installer
         </div>
         <span className="top-caption">Setup wizard</span>
       </header>
@@ -65,6 +66,7 @@ export default function App() {
           folder={folder}
           onFolderChange={setFolder}
           onStart={() => setStep(0)}
+          icon={icon}
         />
       ) : (
         <div className="wizard">

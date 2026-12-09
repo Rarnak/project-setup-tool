@@ -1,10 +1,13 @@
-type Props = { folder: string; onFolderChange: (value: string) => void; onStart: () => void }
 
-export default function Home({ folder, onFolderChange, onStart }: Props) {
+type Props = { folder: string; onFolderChange: (value: string) => void; onStart: () => void ,icon: string}
+
+export default function Home({ folder, onFolderChange, onStart, icon }: Props) {
   return (
     <section className="home">
       <div className="home-card">
-        <span className="home-icon" aria-hidden="true">◇</span>
+        <span className="home-icon" aria-hidden="true">
+          <img src={icon} alt="icon"/>
+        </span>
         <h1>Set up a new project</h1>
         <p>Choose a destination folder to get started.</p>
         <label htmlFor="folder">Destination folder</label>

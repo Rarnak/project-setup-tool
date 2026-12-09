@@ -5,6 +5,7 @@
   "type": "module",
   "main": "dist-electron/main.js",
   "scripts": {
+    "dev" : "npm run build:react && npm run build:electron && npm run dev:electron",
     "dev:react": "vite",
     "dev:electron" : "electron .",
     "build:react": "tsc -b && vite build",
