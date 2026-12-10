@@ -401,14 +401,18 @@ p {
 }
 
 .logs {
+  display: flex;
+  justify-content: flex-start;
   margin-top: 20px;
   background: #181b20;
   border: 1px solid #353a44;
   border-radius: 8px;
   padding: 13px;
   min-height: 110px;
-  color: #929baa;
+  color: #ffffff;
   font-size: 12px;
+  font-weight: 700;
+  text-align: left;
 }
 
 .logs pre {

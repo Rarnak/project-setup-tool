@@ -1,7 +1,95 @@
 import { app, BrowserWindow, dialog, ipcMain, type OpenDialogOptions } from "electron";
 import path from "node:path";
-import fs from "node:fs/promises"
+import fs from "node:fs/promises" // promise based version of nodes file system module
 import { execFile } from "node:child_process"; // required for executing shell commands
+import { existsSync } from "node:fs";
+import { runPowerShell } from "./runner.js";
+
+const BACKEND_URL = "https://dev2026.outlines-rnd.com/edutech-nepal/edutech-backend.git"
+const FRONTEND_URL = "https://dev2026.outlines-rnd.com/edutech-nepal/school-website.git"
+const FRONTEND_BRANCH = "pageRedirectBranch"
+const BACKEND_BRANCH = "sagun_docker"
+
+type Log = (text: string) => void
+
+// Wraps a value in single quotes for PowerShell (a literal ' is doubled)
+const psq = (s: string) => `'${s.replace(/'/g, "''")}'`; // powershell quote
+
+
+// run git clone inside cwd.
+function gitClone(log: Log, url: string, opts: { cwd: string; branch?: string; target?: string }) {
+    const branch = opts.branch ? `-b ${psq(opts.branch)} ` : ""; // checks out the given branch
+    const target = opts.target ? ` ${psq(opts.target)}` : "";   // clones into the target folder
+    return runPowerShell(`git clone ${branch}${psq(url)}${target}`, log, opts.cwd);
+}
+
+ipcMain.handle("setup:run", async (event, folder: unknown) => {
+    // every log is pushed to the line that clicked clone button
+    const log: Log = (text) => event.sender.send("setup:log", text)
+
+    // check if the app is running on another platform
+    if (process.platform !== "win32") {
+        return { ok: false, error: "Setup only runs on Windows." }
+    }
+
+    // validating the folder that comes from the renderer
+    // check if it is string or if the string is absolute path and not relative path
+    if (typeof folder !== "string" || !path.isAbsolute(folder)) {
+        return { ok: false, error: "Setup a destination folder first." }
+    }
+    try {
+        if (!(await fs.stat(folder)).isDirectory()) {
+            return { ok: false, error: `Not a directory: ${folder}` }
+        }
+    } catch {
+        return { ok: false, error: `Folder does not exist :${folder}` }
+    }
+
+    // pick drive: D if it exists, otherwise C:
+    const drive = existsSync("D:\\") ? "D:\\" : "C:\\" // check if the D: drive exists
+    const backendDir = path.join(drive, "edutech-backend")
+    const mediaDir = path.join(drive, "edutech-media")
+    log('Using drive ${drive}\n')
+
+    // clone the backend repo if the folder is missing
+    log("\n== Backend ==\n")
+    if (existsSync(backendDir)) {
+        log(`edutech-backend already exists, skipping clone.\n`)
+    } else {
+        log(`edutech-backend not found, cloning...\n`)
+        const result = await gitClone(log, BACKEND_URL, { cwd: drive, branch: BACKEND_BRANCH })
+        // target ensures the backend repo is cloned into the backendDir
+        if (!result.ok) return { ok: false, error: "Backend clone failed." }
+    }
+
+    // create a media folder if it does not exist
+    log("\n== Media ==\n")
+    if (existsSync(mediaDir)) {
+        log(`edutech-media folder already exists, skipping\n`)
+    } else {
+        try {
+            await fs.mkdir(mediaDir);
+            log(`Created ${mediaDir}\n`)
+        } catch (err) {
+            return { ok: false, error: `Count not create edutech_media: ${err instanceof Error ? err.message : err}` }
+        }
+    }
+
+    // clone the frontend repo instead the folder we selected
+    log("\n== Frontend ==\n")
+    // name dependency issue might occur here is the repo name is changed from "school-website" to anything else
+    const frontendDir = path.join(folder, "school-website")
+    if (existsSync(frontendDir)) {
+        log(`school-website already exists, skipping clone.\n`)
+    } else {
+        log(`Cloning branch ${FRONTEND_BRANCH} into ${folder}...\n`)
+        const result = await gitClone(log, FRONTEND_URL, { cwd: folder, branch: FRONTEND_BRANCH });
+        if (!result.ok) return { ok: false, error: "Frontend clone failed." };
+    }
+
+    return { ok: true }
+
+})
 
 function createWindow() {
     const mainWindow = new BrowserWindow({
