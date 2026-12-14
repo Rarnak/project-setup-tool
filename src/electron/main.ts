@@ -48,7 +48,7 @@ ipcMain.handle("setup:run", async (event, folder: unknown) => {
     const drive = existsSync("D:\\") ? "D:\\" : "C:\\" // check if the D: drive exists
     const backendDir = path.join(drive, "edutech-backend")
     const mediaDir = path.join(drive, "edutech-media")
-    log('Using drive ${drive}\n')
+    log(`Using drive ${drive}\n`)
 
     // clone the backend repo if the folder is missing
     log("\n== Backend ==\n")
