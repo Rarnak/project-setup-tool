@@ -45,10 +45,20 @@ ipcMain.handle("setup:run", async (event, folder: unknown) => {
     }
 
     // pick drive: D if it exists, otherwise C:
-    const drive = existsSync("D:\\") ? "D:\\" : "C:\\" // check if the D: drive exists
-    const backendDir = path.join(drive, "edutech-backend")
-    const mediaDir = path.join(drive, "edutech-media")
-    log(`Using drive ${drive}\n`)
+    // const drive = existsSync("D:\\") ? "D:\\" : "C:\\" // check if the D: drive exists
+    const edutechDir = path.join(folder, "edutech")
+    const backendDir = path.join(edutechDir, "edutech-backend")
+    const mediaDir = path.join(edutechDir, "edutech-media")
+    const frontendDir = path.join(backendDir, "school-website")
+
+    log(`Destination : ${folder}`)
+
+    // ---- 1. Create the edutech folder (no error if it already exists) ----
+    try {
+        await fs.mkdir(edutechDir, { recursive: true });
+    } catch (err) {
+        return { ok: false, error: `Could not create edutech folder: ${err instanceof Error ? err.message : err}` };
+    }
 
     // clone the backend repo if the folder is missing
     log("\n== Backend ==\n")
@@ -56,7 +66,7 @@ ipcMain.handle("setup:run", async (event, folder: unknown) => {
         log(`edutech-backend already exists, skipping clone.\n`)
     } else {
         log(`edutech-backend not found, cloning...\n`)
-        const result = await gitClone(log, BACKEND_URL, { cwd: drive, branch: BACKEND_BRANCH })
+        const result = await gitClone(log, BACKEND_URL, { cwd: edutechDir, branch: BACKEND_BRANCH, target: backendDir })
         // target ensures the backend repo is cloned into the backendDir
         if (!result.ok) return { ok: false, error: "Backend clone failed." }
     }
@@ -77,17 +87,27 @@ ipcMain.handle("setup:run", async (event, folder: unknown) => {
     // clone the frontend repo instead the folder we selected
     log("\n== Frontend ==\n")
     // name dependency issue might occur here is the repo name is changed from "school-website" to anything else
-    const frontendDir = path.join(folder, "school-website")
-    if (existsSync(frontendDir)) {
-        log(`school-website already exists, skipping clone.\n`)
-    } else {
-        log(`Cloning branch ${FRONTEND_BRANCH} into ${folder}...\n`)
-        const result = await gitClone(log, FRONTEND_URL, { cwd: folder, branch: FRONTEND_BRANCH });
+    // check whether the folder exists
+    await fs.mkdir(frontendDir, { recursive: true })
+
+    // check if the folder is empty
+    const entries = await fs.readdir(frontendDir)
+
+    if (entries.length === 0) {
+        log(`cloning branch ${FRONTEND_BRANCH} into ${frontendDir}`)
+        const result = await gitClone(log, FRONTEND_URL, { cwd: backendDir, branch: FRONTEND_BRANCH, target: frontendDir })
         if (!result.ok) return { ok: false, error: "Frontend clone failed." };
     }
 
-    return { ok: true }
+    // if (existsSync(frontendDir)) {
+    //     log(`school-website already exists, skipping clone.\n`)
+    // } else {
+    //     log(`Cloning branch ${FRONTEND_BRANCH} into ${folder}...\n`)
+    //     const result = await gitClone(log, FRONTEND_URL, { cwd: folder, branch: FRONTEND_BRANCH });
+    //     if (!result.ok) return { ok: false, error: "Frontend clone failed." };
+    // }
 
+    return { ok: true }
 })
 
 function createWindow() {
