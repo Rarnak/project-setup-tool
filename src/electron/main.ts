@@ -1,7 +1,7 @@
 import { app, BrowserWindow, dialog, ipcMain, type OpenDialogOptions } from "electron";
 import path from "node:path";
 import fs from "node:fs/promises" // promise based version of nodes file system module
-import { execFile } from "node:child_process"; // required for executing shell commands
+// import { execFile } from "node:child_process"; // required for executing shell commands
 import { existsSync } from "node:fs";
 import { runPowerShell } from "./runner.js";
 
@@ -13,14 +13,13 @@ const BACKEND_BRANCH = "sagun_docker"
 type Log = (text: string) => void
 
 // Wraps a value in single quotes for PowerShell (a literal ' is doubled)
-const psq = (s: string) => `'${s.replace(/'/g, "''")}'`; // powershell quote
-
+const psQuote = (s: string) => `'${s.replace(/'/g, "''")}'`; // powershell quote
 
 // run git clone inside cwd.
 function gitClone(log: Log, url: string, opts: { cwd: string; branch?: string; target?: string }) {
-    const branch = opts.branch ? `-b ${psq(opts.branch)} ` : ""; // checks out the given branch
-    const target = opts.target ? ` ${psq(opts.target)}` : "";   // clones into the target folder
-    return runPowerShell(`git clone ${branch}${psq(url)}${target}`, log, opts.cwd);
+    const branch = opts.branch ? `-b ${psQuote(opts.branch)} ` : ""; // checks out the given branch
+    const target = opts.target ? ` ${psQuote(opts.target)}` : "";   // clones into the target folder
+    return runPowerShell(`git clone ${branch}${psQuote(url)}${target}`, log, opts.cwd);
 }
 
 ipcMain.handle("setup:run", async (event, folder: unknown) => {
@@ -119,35 +118,35 @@ function createWindow() {
     })
 
     // ipc runs ls for the directory
-    ipcMain.handle("shell:ls", async (_event, cwd: unknown) => {
-        // validate the data coming from renderer first
-        if (typeof cwd != "string" || cwd.trim() === "") {
-            return { ok: false, output: "No folder selected." }
-        }
-        try {
-            const stat = await fs.stat(cwd)
-            if (!stat.isDirectory()) {
-                return { ok: false, output: `Not a directory:${cwd}` }
-            }
-        } catch {
-            return { ok: false, output: `Folder does not exist: ${cwd}` }
-        }
+    // ipcMain.handle("shell:ls", async (_event, cwd: unknown) => {
+    //     // validate the data coming from renderer first
+    //     if (typeof cwd != "string" || cwd.trim() === "") {
+    //         return { ok: false, output: "No folder selected." }
+    //     }
+    //     try {
+    //         const stat = await fs.stat(cwd)
+    //         if (!stat.isDirectory()) {
+    //             return { ok: false, output: `Not a directory:${cwd}` }
+    //         }
+    //     } catch {
+    //         return { ok: false, output: `Folder does not exist: ${cwd}` }
+    //     }
 
-        const [file, args] = process.platform === "win32" ?
-            ["cmd.exe", ["/c", "dir"]] :
-            ["ls", ["-1sh"]]
+    //     const [file, args] = process.platform === "win32" ?
+    //         ["cmd.exe", ["/c", "dir"]] :
+    //         ["ls", ["-1sh"]]
 
-        // execFile does not spawn a shell and tages args as array
-        return new Promise<{ ok: boolean, output: string }>((resolve) => {
-            execFile(file, args, { cwd, windowsHide: true }, (error, stdout, stderr) => {
-                if (error) {
-                    resolve({ ok: false, output: stderr || error.message })
-                } else {
-                    resolve({ ok: true, output: stdout })
-                }
-            })
-        })
-    })
+    //     // execFile does not spawn a shell and tags args as array
+    //     return new Promise<{ ok: boolean, output: string }>((resolve) => {
+    //         execFile(file, args, { cwd, windowsHide: true }, (error, stdout, stderr) => {
+    //             if (error) {
+    //                 resolve({ ok: false, output: stderr || error.message })
+    //             } else {
+    //                 resolve({ ok: true, output: stdout })
+    //             }
+    //         })
+    //     })
+    // })
 }
 
 app.on("ready", createWindow)

@@ -1,16 +1,32 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 export default function ProjectSource({ folder }: { folder: string }) {
   const [logs, setLogs] = useState("");
   const [running, setRunning] = useState(false);
 
+  // Subscribe once; the returned function unsubscribes when the page unmounts
+  useEffect(
+    () =>
+      window.electronAPI.onSetupLog((text) => setLogs((prev) => prev + text)),
+    [],
+  );
   async function handleClone() {
     setRunning(true);
-    setLogs(`$ ls  (in ${folder || "<no folder>"})\n`);
-    const result = await window.electronAPI.listDirectory(folder);
-
-    setLogs((prev) => prev + result.output);
-    setRunning(false);
+    setLogs("");
+    try {
+      const result = await window.electronAPI.runSetup(folder);
+      setLogs(
+        (prev) => prev + (result.ok ? "\n✓ Done\n" : `\n✗ ${result.error}\n`),
+      );
+    } catch (err) {
+      setLogs(
+        (prev) =>
+          prev +
+          `\nError: ${err instanceof Error ? err.message : String(err)}\n`,
+      );
+    } finally {
+      setRunning(false);
+    }
   }
   return (
     <>
