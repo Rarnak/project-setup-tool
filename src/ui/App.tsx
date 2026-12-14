@@ -13,13 +13,10 @@ import "./App.css";
 import type { ComponentType } from "react";
 
 // pages receive the folder (path)
-const pages: ComponentType<{ folder: string }>[] = [
-  ProjectSource,
-  EnvSetup,
-  BuildProject,
-  OleSetup,
-  S3Setup,
-];
+const pages: ComponentType<{
+  folder: string;
+  onStatus: (status: Status) => void;
+}>[] = [ProjectSource, EnvSetup, BuildProject, OleSetup, S3Setup];
 const initialStatuses = (): Status[] => steps.map(() => "pending");
 
 export default function App() {
@@ -39,11 +36,16 @@ export default function App() {
   }
 
   function advance() {
-    // Preview only: no real operation is performed.
+    // Only Mark pending steps
     setStatuses((previous) =>
       previous.map((status, i) => (i === step ? "completed" : status)),
     );
     setStep(step + 1);
+  }
+
+  // Update one step's status. The functional form avoids stale state.
+  function setStatusAt(index: number, status: Status) {
+    setStatuses((prev) => prev.map((s, i) => (i === index ? status : s)));
   }
 
   // function advance() {
@@ -109,7 +111,10 @@ export default function App() {
                   </p>
                 </div>
               ) : (
-                <Page folder={folder} />
+                <Page
+                  folder={folder}
+                  onStatus={(status) => setStatusAt(step, status)}
+                />
               )}
             </div>
             <footer className="actions">
