@@ -1,6 +1,9 @@
 import { useEffect, useState } from "react";
+import type { Status } from "../utils/steps";
 
-export default function ProjectSource({ folder }: { folder: string }) {
+type Props = { folder: string; onStatus: (status: Status) => void };
+
+export default function ProjectSource({ folder, onStatus }: Props) {
   const [logs, setLogs] = useState("");
   const [running, setRunning] = useState(false);
 
@@ -13,17 +16,20 @@ export default function ProjectSource({ folder }: { folder: string }) {
   async function handleClone() {
     setRunning(true);
     setLogs("");
+    onStatus("pending");
     try {
       const result = await window.electronAPI.runSetup(folder);
       setLogs(
         (prev) => prev + (result.ok ? "\n✓ Done\n" : `\n✗ ${result.error}\n`),
       );
+      onStatus(result.ok ? "completed" : "failed");
     } catch (err) {
       setLogs(
         (prev) =>
           prev +
           `\nError: ${err instanceof Error ? err.message : String(err)}\n`,
       );
+      onStatus("failed"); // an IPC error counts as a failure too
     } finally {
       setRunning(false);
     }
