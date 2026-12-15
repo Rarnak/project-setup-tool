@@ -30,8 +30,8 @@ ipcMain.handle("drive:list", async () => {
         } catch {
             // ignore unavailable drivers
         }
-        return drives
     }
+    return drives
 })
 
 // open windows file picker to select the zip file
@@ -78,7 +78,7 @@ ipcMain.handle("epaath:extract", async (_event, drive: unknown, zipPath: unknown
     ) {
         return {
             ok: false,
-            message: "Invalid drive selected"
+            message: "Invalid zip file path"
         }
     }
 

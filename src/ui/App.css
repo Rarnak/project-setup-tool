@@ -393,13 +393,116 @@ p {
 }
 
 .form {
-  display: grid;
-  grid-template-columns: 65px minmax(0,1fr);
-  align-items: center;
-  gap: 14px 12px;
-  max-width: 420px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: 100%;
 }
 
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-group label {
+  font-size: 13px;
+  font-weight: 500;
+  color: #c9cfd9;
+}
+
+.form .field-row {
+  margin-top: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.form button {
+  white-space: nowrap;
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.form > .primary {
+  align-self: flex-start;
+  padding: 11px 20px;
+}
+
+.form input,
+.form select {
+  width: 100%;
+  min-width: 0;
+  height: 44px;
+  padding: 0 14px;
+
+  font: inherit;
+  font-size: 14px;
+
+  color: #e9edf3;
+  background-color: #171a20;
+
+  border: 1px solid #353a44;
+  border-radius: 7px;
+
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+
+.form input:hover,
+.form select:hover {
+  border-color: #687184;
+}
+
+.form input:focus,
+.form select:focus {
+  outline: none;
+  border-color: #a5b4fc;
+  box-shadow: 0 0 0 3px rgba(165, 180, 252, 0.12);
+}
+.form select {
+  appearance: none;
+  cursor: pointer;
+  padding-right: 40px;
+
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23929baa' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+}
+
+.form select:invalid {
+  color: #929baa;
+}
+
+.form select option {
+  background-color: #1d2026;
+  color: #e9edf3;
+}
+
+.form select:disabled,
+.form input:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+.destination {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  padding: 12px 14px;
+  background: #202328;
+
+  border: 1px solid #353a44;
+  border-radius: 7px;
+
+  font-size: 13px;
+  color: #929baa;
+}
+
+.destination code {
+  color: #b4c0ff;
+  font-family: Consolas, monospace;
+  overflow-wrap: anywhere;
+}
 .logs {
   display: flex;
   justify-content: flex-start;
@@ -416,9 +519,15 @@ p {
 }
 
 .logs pre {
-  white-space: pre-wrap;
-  font-size: 11px;
+  margin: 0;
+  min-width: 0;
+  font-family: Consolas, monospace;
+  font-size: 12px;
+  font-weight: 400;
+  line-height: 1.7;
   color: #aeb6c3;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
 .actions {

@@ -30,7 +30,6 @@ export function runPowerShell(
         )
 
         // git prints progress to stderr, forward both streams
-        child.stdout.on("data",(d) => onOutput(d.toString())) // chunk, toString is required as Buffer(raw bytes)
         child.stderr.on("data", (d) => onOutput(d.toString())) // output
         child.on("error",(err) => { onOutput(`${err.message}\n`); resolve({ok:false, code: null})})
         child.on("close", (code) => resolve({ok: code === 0, code}))
