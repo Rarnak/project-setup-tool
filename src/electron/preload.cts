@@ -17,4 +17,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
         ipcRenderer.on("setup:log", listener);
         return () => ipcRenderer.removeListener("setup:log", listener); // unsubscribe
     },
+
+    // preload.cts
+    setHostIp: (folder: string, hostIp: string) => ipcRenderer.invoke("env:setHostIp", folder, hostIp),
+
+    
 })

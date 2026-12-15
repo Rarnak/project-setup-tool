@@ -127,7 +127,8 @@ export default function App() {
                 </button>
               ) : (
                 <button className="primary" onClick={advance}>
-                  {step === 1 ? "Generate .env & Continue" : "Continue"} →
+                  {/* {step === 1 ? "Generate .env & Continue" : "Continue"} → */}
+                  Continue →
                 </button>
               )}
             </footer>

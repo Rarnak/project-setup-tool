@@ -6,9 +6,11 @@ declare global {
     electronAPI: {
       selectFolder: () => Promise<string | null>;
       // listDirectory: (cwd: string) => Promise<{ ok: boolean; output: string }>;
-      // electron.d.ts (inside the electronAPI interface)
       runSetup: (folder: string) => Promise<{ ok: boolean; error?: string }>;
+
       onSetupLog: (onLog: (text: string) => void) => () => void;
+
+      setHostIp: (folder: string, hostIp: string) => Promise<{ ok: boolean; message: string }>;
     };
   }
 }

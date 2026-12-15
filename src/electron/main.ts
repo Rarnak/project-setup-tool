@@ -3,8 +3,8 @@ import path from "node:path";
 import fs from "node:fs/promises" // promise based version of nodes file system module
 // import { execFile } from "node:child_process"; // required for executing shell commands
 import { existsSync } from "node:fs";
-import { runPowerShell } from "./runner.js";
-
+import { runPowerShell } from "./services/psRunner.js";
+import { isValidHost, setEnvValue, createFromExample } from "./services/envFile.js";
 const BACKEND_URL = "https://dev2026.outlines-rnd.com/edutech-nepal/edutech-backend.git"
 const FRONTEND_URL = "https://dev2026.outlines-rnd.com/edutech-nepal/school-website.git"
 const FRONTEND_BRANCH = "pageRedirectBranch"
@@ -14,6 +14,37 @@ type Log = (text: string) => void
 
 // Wraps a value in single quotes for PowerShell (a literal ' is doubled)
 const psQuote = (s: string) => `'${s.replace(/'/g, "''")}'`; // powershell quote
+ipcMain.handle("env:setHostIp", async (_event, folder: unknown, hostIp: unknown) => {
+    if (typeof folder !== "string" || !path.isAbsolute(folder)) {
+        return { ok: false, message: "Select a destination folder first" }
+    }
+
+    if (typeof hostIp !== "string" || !isValidHost(hostIp.trim())) {
+        return { ok: false, message: "Enter a valid IPv4 adress or host name" }
+    }
+    const backendDir = path.join(folder, "edutech", "edutech-backend")
+    const envDirs = [
+        backendDir,
+        path.join(backendDir, "react-app", "content-writer")
+    ]
+
+    try {
+
+        for (const dir of envDirs) {
+            const source = path.join(dir, ".env.docker.example")
+            const target = path.join(dir, ".env")
+
+            await createFromExample(source, target)
+            await setEnvValue(target, "HOST_IP", hostIp.trim())
+        }
+        return {
+            ok: true, 
+            message: `HOST_IP set to ${hostIp.trim()} in both .env files`
+        }
+    } catch (err) {
+        return { ok: false, message: err instanceof Error ? err.message : String(err) }
+    }
+})
 
 // run git clone inside cwd.
 function gitClone(log: Log, url: string, opts: { cwd: string; branch?: string; target?: string }) {
@@ -21,7 +52,6 @@ function gitClone(log: Log, url: string, opts: { cwd: string; branch?: string; t
     const target = opts.target ? ` ${psQuote(opts.target)}` : "";   // clones into the target folder
     return runPowerShell(`git clone ${branch}${psQuote(url)}${target}`, log, opts.cwd);
 }
-
 ipcMain.handle("setup:run", async (event, folder: unknown) => {
     // every log is pushed to the line that clicked clone button
     const log: Log = (text) => event.sender.send("setup:log", text)
