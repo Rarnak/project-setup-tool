@@ -11,6 +11,13 @@ declare global {
       onSetupLog: (onLog: (text: string) => void) => () => void;
 
       setHostIp: (folder: string, hostIp: string) => Promise<{ ok: boolean; message: string }>;
+
+      getDrives: () => Promise<string[]>;
+
+      selectZip: () => Promise<string | null>;
+
+      extractEpaath: (drive: string, zipPath: string) => Promise<{ ok: boolean; message: string; }>;
+
     };
   }
 }

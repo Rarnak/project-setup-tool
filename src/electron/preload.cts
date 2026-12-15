@@ -18,8 +18,14 @@ contextBridge.exposeInMainWorld("electronAPI", {
         return () => ipcRenderer.removeListener("setup:log", listener); // unsubscribe
     },
 
-    // preload.cts
     setHostIp: (folder: string, hostIp: string) => ipcRenderer.invoke("env:setHostIp", folder, hostIp),
 
-    
+    getDrives: (): Promise<string[]> =>
+        ipcRenderer.invoke("drive:list"),
+
+    selectZip: (): Promise<string | null> =>
+        ipcRenderer.invoke("dialog:selectZip"),
+
+    extractEpaath: (drive: string, zipPath: string) =>
+        ipcRenderer.invoke("epaath:extract", drive, zipPath),
 })

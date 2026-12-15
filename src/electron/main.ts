@@ -14,6 +14,122 @@ type Log = (text: string) => void
 
 // Wraps a value in single quotes for PowerShell (a literal ' is doubled)
 const psQuote = (s: string) => `'${s.replace(/'/g, "''")}'`; // powershell quote
+
+// Get accesible windows drives and list them in ui
+ipcMain.handle("drive:list", async () => {
+    // available drives
+    const drives: string[] = []
+    for (const letter of 'ABCDEFGHIJKLMNOPQRSTUVWXYZ') {
+        const drive = `${letter}:\\`
+
+        try {
+            // check whether the drive exists and is accessible
+            await fs.access(drive)
+
+            drives.push(drive)
+        } catch {
+            // ignore unavailable drivers
+        }
+        return drives
+    }
+})
+
+// open windows file picker to select the zip file
+ipcMain.handle("dialog:selectZip", async (event) => {
+
+    // idenfity the electron window 
+    const win = BrowserWindow.fromWebContents(event.sender)
+
+    // file selection dialog configuration
+    const options: OpenDialogOptions = {
+        title: "Select Zip file for Epaath media",
+
+        // Allow selecting a single file
+        properties: ["openFile"],
+        // show zip files in the file picker
+        filters: [{
+            name: "ZIP files",
+            extensions: ["zip"]
+        }]
+    }
+    // attach dialog to the current window when available
+    const result = win
+        ? await dialog.showOpenDialog(win, options)
+        : await dialog.showOpenDialog(options)
+    // dialog is closed without file selection
+    if (result.canceled) return null
+    // return the first selected files absolute path
+    return result.filePaths[0] ?? null
+})
+
+// receive the selected drive and zip file path from ui
+ipcMain.handle("epaath:extract", async (_event, drive: unknown, zipPath: unknown) => {
+    if (typeof drive !== "string" || !/^[A-Z]:\\$/i.test(drive)) {
+        return {
+            ok: false, message: "Invalid drive selected"
+        }
+    }
+
+    // ensuring the file path is absolute and extension is .zip
+    if (
+        typeof zipPath !== "string" ||
+        !path.isAbsolute(zipPath) ||
+        path.extname(zipPath).toLowerCase() !== ".zip"
+    ) {
+        return {
+            ok: false,
+            message: "Invalid drive selected"
+        }
+    }
+
+    const destination = path.join(drive, "epaath-media")
+    try {
+        // accesibility check before extraction
+        await fs.access(drive)
+        await fs.access(zipPath)
+
+        if (existsSync(destination)) {
+            return {
+                ok: false,
+                message: `${destination} already exists`
+            }
+        }
+
+        // script for extraction
+        const script = `
+                $ErrorActionPreference = 'Stop'
+
+                Expand-Archive -LiteralPath ${psQuote(zipPath)} -DestinationPath ${psQuote(destination)}
+        
+        `
+        // powershell output
+        let output = ""
+        const result = await runPowerShell(
+            script, (text) => {
+                output += text
+            }
+        )
+
+        if (!result.ok) {
+            return {
+                ok: false,
+                message: output || 'Extraction failed'
+            }
+        }
+        return {
+            ok: true,
+            message: `Successfully extracted to ${destination}`
+        }
+    } catch (error) {
+        return {
+            ok: false,
+            message: error instanceof Error
+                ? error.message
+                : String(error)
+        }
+    }
+})
+
 ipcMain.handle("env:setHostIp", async (_event, folder: unknown, hostIp: unknown) => {
     if (typeof folder !== "string" || !path.isAbsolute(folder)) {
         return { ok: false, message: "Select a destination folder first" }
@@ -38,7 +154,7 @@ ipcMain.handle("env:setHostIp", async (_event, folder: unknown, hostIp: unknown)
             await setEnvValue(target, "HOST_IP", hostIp.trim())
         }
         return {
-            ok: true, 
+            ok: true,
             message: `HOST_IP set to ${hostIp.trim()} in both .env files`
         }
     } catch (err) {
@@ -74,8 +190,6 @@ ipcMain.handle("setup:run", async (event, folder: unknown) => {
         return { ok: false, error: `Folder does not exist :${folder}` }
     }
 
-    // pick drive: D if it exists, otherwise C:
-    // const drive = existsSync("D:\\") ? "D:\\" : "C:\\" // check if the D: drive exists
     const edutechDir = path.join(folder, "edutech")
     const backendDir = path.join(edutechDir, "edutech-backend")
     const mediaDir = path.join(edutechDir, "edutech-media")
@@ -83,7 +197,7 @@ ipcMain.handle("setup:run", async (event, folder: unknown) => {
 
     log(`Destination : ${folder}`)
 
-    // ---- 1. Create the edutech folder (no error if it already exists) ----
+    // create edutech folder
     try {
         await fs.mkdir(edutechDir, { recursive: true });
     } catch (err) {

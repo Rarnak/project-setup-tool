@@ -8,6 +8,7 @@ import EnvSetup from "./pages/EnvSetup";
 import BuildProject from "./pages/BuildProject";
 import OleSetup from "./pages/OleSetup";
 import S3Setup from "./pages/S3Setup";
+import EpaathMediaSetup from "./pages/EpathMediaSetup";
 import icon from "./assets/icon.png";
 import "./App.css";
 import type { ComponentType } from "react";
@@ -16,7 +17,7 @@ import type { ComponentType } from "react";
 const pages: ComponentType<{
   folder: string;
   onStatus: (status: Status) => void;
-}>[] = [ProjectSource, EnvSetup, BuildProject, OleSetup, S3Setup];
+}>[] = [ProjectSource, EnvSetup, EpaathMediaSetup , BuildProject, OleSetup, S3Setup];
 const initialStatuses = (): Status[] => steps.map(() => "pending");
 
 export default function App() {
