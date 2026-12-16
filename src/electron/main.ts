@@ -5,15 +5,25 @@ import fs from "node:fs/promises" // promise based version of nodes file system 
 import { existsSync } from "node:fs";
 import { runPowerShell } from "./services/psRunner.js";
 import { isValidHost, setEnvValue, createFromExample } from "./services/envFile.js";
+
+type Log = (text: string) => void
+
+
 const BACKEND_URL = "https://dev2026.outlines-rnd.com/edutech-nepal/edutech-backend.git"
 const FRONTEND_URL = "https://dev2026.outlines-rnd.com/edutech-nepal/school-website.git"
 const FRONTEND_BRANCH = "pageRedirectBranch"
 const BACKEND_BRANCH = "sagun_docker"
-
-type Log = (text: string) => void
-
 // Wraps a value in single quotes for PowerShell (a literal ' is doubled)
 const psQuote = (s: string) => `'${s.replace(/'/g, "''")}'`; // powershell quote
+// retry delay for db migrations
+const sleep = (seconds: number) => new Promise<void>((resolve) => setTimeout(resolve, seconds * 1000))
+
+function checkOS() {
+    if (process.platform !== "win32") {
+        return { ok: false, error: "Windows OS Required." }
+    }
+    return
+}
 
 // Get accesible windows drives and list them in ui
 ipcMain.handle("drive:list", async () => {
@@ -66,7 +76,7 @@ ipcMain.handle("dialog:selectZip", async (event) => {
 ipcMain.handle("epaath:extract", async (_event, drive: unknown, zipPath: unknown) => {
     if (typeof drive !== "string" || !/^[A-Z]:\\$/i.test(drive)) {
         return {
-            ok: false, message: "Invalid drive selected"
+            ok: false, error: "Invalid drive selected"
         }
     }
 
@@ -91,7 +101,7 @@ ipcMain.handle("epaath:extract", async (_event, drive: unknown, zipPath: unknown
         if (existsSync(destination)) {
             return {
                 ok: false,
-                message: `${destination} already exists`
+                error: `${destination} already exists`
             }
         }
 
@@ -123,7 +133,7 @@ ipcMain.handle("epaath:extract", async (_event, drive: unknown, zipPath: unknown
     } catch (error) {
         return {
             ok: false,
-            message: error instanceof Error
+            error: error instanceof Error
                 ? error.message
                 : String(error)
         }
@@ -132,7 +142,7 @@ ipcMain.handle("epaath:extract", async (_event, drive: unknown, zipPath: unknown
 
 ipcMain.handle("env:setHostIp", async (_event, folder: unknown, hostIp: unknown) => {
     if (typeof folder !== "string" || !path.isAbsolute(folder)) {
-        return { ok: false, message: "Select a destination folder first" }
+        return { ok: false, error: "Select a destination folder first" }
     }
 
     if (typeof hostIp !== "string" || !isValidHost(hostIp.trim())) {
@@ -158,8 +168,91 @@ ipcMain.handle("env:setHostIp", async (_event, folder: unknown, hostIp: unknown)
             message: `HOST_IP set to ${hostIp.trim()} in both .env files`
         }
     } catch (err) {
-        return { ok: false, message: err instanceof Error ? err.message : String(err) }
+        return { ok: false, error: err instanceof Error ? err.message : String(err) }
     }
+})
+
+ipcMain.handle("docker:up", async (event, folder: unknown) => {
+    const log: Log = (text) => event.sender.send("build:log", text)
+
+    if (typeof folder !== "string" || String(folder.trim())) {
+        return {
+            ok: false,
+            error: "Select a destination folder first."
+        }
+    }
+
+    const rootDir = path.join(folder, "edutech", "edutech-backend")
+
+    const run = (command: string) => runPowerShell(command, log, rootDir)
+
+    // check docker
+    log("\n== CHECKING DOCKER ==\n");
+    log("[INFO] Checking Docker availability...\n");
+    // empty call back to discard the output
+    const info = await runPowerShell("docker info *> $null", () => { }, rootDir)
+    if (!info.ok) {
+        log("[ERROR] Docker Desktop is not running or is unavailable.\n");
+        return { ok: false, error: "Docker Desktop is not running or is unavailable." };
+    }
+    log("[SUCCESS] Docker is running.\n");
+
+    // start docker compose
+    log("\n== BUILDING AND STARTING CONTAINERS ==\n");
+    log("[INFO] Running: docker compose up -d --build\n");
+    log("[INFO] This may take several minutes...\n");
+    if (!(await run("docker compose up -d --build")).ok) {
+        return { ok: false, error: "Docker Compose failed." };
+    }
+    log("[SUCCESS] Docker Compose started successfully.\n");
+
+    // wait for postgresql
+    log("\n== WAITING FOR POSTGRESQL DATABASE ==\n");
+    const maxRetries = 10;
+    const retryDelay = 5; // seconds
+    let dbReady = false;
+    log("[INFO] Waiting for PostgreSQL to become ready...\n");
+    for (let i = 1; i <= maxRetries; i++) {
+        log(`[INFO] PostgreSQL readiness check: Attempt ${i} of ${maxRetries}\n`);
+
+        if ((await run("docker compose exec -T local-db pg_isready")).ok) {
+            dbReady = true
+            log("[SUCCESS] PostgreSQL is accepting connections!\n");
+            break
+        }
+
+        if (i < maxRetries) {
+            log(`[WARNING] PostgreSQL is not ready. Retrying in ${retryDelay} seconds...\n`)
+            await sleep(retryDelay)
+        }
+    }
+    if (!dbReady) {
+        log(`[ERROR] PostgreSQL did not become ready after ${maxRetries} attempts.\n`);
+        return { ok: false, error: `PostgreSQL did not become ready after ${maxRetries} attempts.` };
+    }
+
+    // run db migrations
+    log("\n== RUNNING LARAVEL DATABASE MIGRATIONS ==\n");
+    log("[INFO] Executing: php artisan migrate --force\n");
+    if (!(await run("docker compose exec -T app php artisan migrate --force")).ok) {
+        return { ok: false, error: "Database migration failed." }
+    }
+    log("[SUCCESS] Database migrations completed successfully!\n");
+
+    // run all sync script
+    log("\n== RUNNING DATA SYNCHRONIZATION ==\n");
+    log("[INFO] Executing run-all-sync.sh inside Laravel container...\n");
+    if (!(await run('docker compose exec -T app bash -lc "bash ./run-all-sync.sh"')).ok) {
+        return { ok: false, error: "run-all-sync.sh execution failed." }
+    }
+    log("[SUCCESS] All synchronization tasks completed successfully!\n");
+    // show container status
+    log("\n== DOCKER CONTAINER STATUS ==\n");
+    log("[INFO] Listing project containers...\n");
+
+    await run("docker compose ps")
+
+    return{ok:true}
 })
 
 // run git clone inside cwd.
@@ -168,15 +261,13 @@ function gitClone(log: Log, url: string, opts: { cwd: string; branch?: string; t
     const target = opts.target ? ` ${psQuote(opts.target)}` : "";   // clones into the target folder
     return runPowerShell(`git clone ${branch}${psQuote(url)}${target}`, log, opts.cwd);
 }
+
 ipcMain.handle("setup:run", async (event, folder: unknown) => {
     // every log is pushed to the line that clicked clone button
     const log: Log = (text) => event.sender.send("setup:log", text)
 
     // check if the app is running on another platform
-    if (process.platform !== "win32") {
-        return { ok: false, error: "Setup only runs on Windows." }
-    }
-
+    checkOS()
     // validating the folder that comes from the renderer
     // check if it is string or if the string is absolute path and not relative path
     if (typeof folder !== "string" || !path.isAbsolute(folder)) {

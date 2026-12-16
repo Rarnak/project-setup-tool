@@ -18,6 +18,9 @@ declare global {
 
       extractEpaath: (drive: string, zipPath: string) => Promise<{ ok: boolean; message: string; }>;
 
+      dockerUp: (folder: string) => Promise<{ ok: boolean; error?: string }>;
+
+      onBuildLog: (cb: (text: string) => void) => () => void;
     };
   }
 }

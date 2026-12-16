@@ -119,7 +119,7 @@ export default function App() {
               )}
             </div>
             <footer className="actions">
-              <button className="back" onClick={() => setStep(step - 1)}>
+              <button className="back" disabled={running} onClick={() => setStep(step - 1)}>
                 ← Back
               </button>
               {isFinished ? (
@@ -127,7 +127,9 @@ export default function App() {
                   Back to Home
                 </button>
               ) : (
-                <button className="primary" onClick={advance}>
+                <button className="primary"
+                 onClick={advance}
+                 >
                   {/* {step === 1 ? "Generate .env & Continue" : "Continue"} → */}
                   Continue →
                 </button>

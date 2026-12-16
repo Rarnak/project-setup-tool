@@ -1,10 +1,6 @@
 import { contextBridge, ipcRenderer, IpcRendererEvent } from "electron";
 // export type lsResult = { ok: boolean, output: string }
 
-// Expose ONLY specific, narrow functions to the renderer.
-// Never expose `ipcRenderer` itself, or any page could send arbitrary messages to main.
-// Docs: https://www.electronjs.org/docs/latest/api/context-bridge
-
 contextBridge.exposeInMainWorld("electronAPI", {
     // invoke() returns a Promise that resolves with the handler's return value in main
     selectFolder: (): Promise<string | null> => ipcRenderer.invoke("dialog:selectFolder"),
@@ -28,4 +24,12 @@ contextBridge.exposeInMainWorld("electronAPI", {
 
     extractEpaath: (drive: string, zipPath: string) =>
         ipcRenderer.invoke("epaath:extract", drive, zipPath),
+
+    dockerUp: (folder: string) => ipcRenderer.invoke("docker:up", folder),
+
+    onBuildLog: (cb: (text: string) => void) => {
+        const listener = (_e: IpcRendererEvent, text: string) => cb(text);
+        ipcRenderer.on("build:log", listener);
+        return () => ipcRenderer.removeListener("build:log", listener);
+    },
 })
