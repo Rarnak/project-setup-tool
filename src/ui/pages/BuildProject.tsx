@@ -23,7 +23,7 @@ export default function BuildProject({ folder, onStatus }: Props) {
   async function handleBuild() {
     setRunning(true);
     setLogs("");
-    onStatus("pending");
+    onStatus("running");
     try {
       const result = await window.electronAPI.dockerUp(folder);
       setLogs(

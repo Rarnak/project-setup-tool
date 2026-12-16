@@ -23,7 +23,7 @@ export default function ProjectSource({ folder, onStatus }: Props) {
   async function handleClone() {
     setRunning(true);
     setLogs("");
-    onStatus("pending");
+    onStatus("running");
     try {
       const result = await window.electronAPI.runSetup(folder);
       setLogs(

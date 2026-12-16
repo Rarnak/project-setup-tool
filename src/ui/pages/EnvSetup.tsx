@@ -10,7 +10,7 @@ export default function EnvSetup({ folder, onStatus }: Props) {
 
   async function handleApply() {
     setRunning(true);
-    onStatus("pending");
+    onStatus("running");
     try {
       const result = await window.electronAPI.setHostIp(folder, hostIp);
       setLogs(result.ok ? `\n✓${result.message} \n` : `\n✗ ${result.error}\n`);

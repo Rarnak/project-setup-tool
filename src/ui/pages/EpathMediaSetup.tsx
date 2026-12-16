@@ -58,7 +58,7 @@ export default function EpaathMediaSetup({ onStatus }: Props) {
 
     setLogs("Extracting Epaath files...");
 
-    onStatus("pending");
+    onStatus("running");
 
     try {
       // Wait for PowerShell to finish extracting the files
