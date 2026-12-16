@@ -31,6 +31,7 @@ export default function App() {
   const [step, setStep] = useState(-1);
   const [folder, setFolder] = useState("");
   const [statuses, setStatuses] = useState(initialStatuses);
+  const canContinue = statuses[step] === "completed" || statuses[step] === "failed"
 
   const isHome = step === -1;
   const isFinished = step === steps.length;
@@ -45,7 +46,7 @@ export default function App() {
   }
 
   function advance() {
-    if (statuses[step] !== "completed") return;
+    if (!canContinue) return;
 
     setStep(step + 1);
   }
@@ -137,7 +138,7 @@ export default function App() {
                 <button
                   className="primary"
                   onClick={advance}
-                  disabled={statuses[step] !== "completed"}
+                  disabled={!canContinue}
                 >
                   {/* {step === 1 ? "Generate .env & Continue" : "Continue"} → */}
                   Continue →
