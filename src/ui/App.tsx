@@ -119,7 +119,7 @@ export default function App() {
               )}
             </div>
             <footer className="actions">
-              <button className="back" disabled={running} onClick={() => setStep(step - 1)}>
+              <button className="back" onClick={() => setStep(step - 1)}>
                 ← Back
               </button>
               {isFinished ? (
