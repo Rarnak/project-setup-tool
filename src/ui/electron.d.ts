@@ -1,24 +1,27 @@
 // Tells the React side what the preload script exposes.
 export { };
+type IpcResult =
+    | { ok: true; message: string }
+    | { ok: false; error: string };
 
 declare global {
   interface Window {
     electronAPI: {
       selectFolder: () => Promise<string | null>;
       // listDirectory: (cwd: string) => Promise<{ ok: boolean; output: string }>;
-      runSetup: (folder: string) => Promise<{ ok: boolean; error?: string }>;
+      runSetup: (folder: string) => Promise<IpcResult>;
 
       onSetupLog: (onLog: (text: string) => void) => () => void;
 
-      setHostIp: (folder: string, hostIp: string) => Promise<{ ok: boolean; message: string }>;
+      setHostIp: (folder: string, hostIp: string) => Promise<IpcResult>;
 
       getDrives: () => Promise<string[]>;
 
       selectZip: () => Promise<string | null>;
 
-      extractEpaath: (drive: string, zipPath: string) => Promise<{ ok: boolean; message: string; }>;
+      extractEpaath: (drive: string, zipPath: string) => Promise<IpcResult>;
 
-      dockerUp: (folder: string) => Promise<{ ok: boolean; error?: string }>;
+      dockerUp: (folder: string) => Promise<IpcResult>;
 
       onBuildLog: (cb: (text: string) => void) => () => void;
     };

@@ -64,7 +64,7 @@ export default function EpaathMediaSetup({ onStatus }: Props) {
       // Wait for PowerShell to finish extracting the files
       const result = await window.electronAPI.extractEpaath(drive, zipPath);
 
-      setLogs(`${result.ok ? "✓" : "✗"} ${result.message}`);
+      setLogs(result.ok ? `\n✓${result.message} \n` : `\n✗ ${result.error}\n`);
 
       onStatus(result.ok ? "completed" : "failed");
     } catch (error) {

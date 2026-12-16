@@ -88,7 +88,7 @@ ipcMain.handle("epaath:extract", async (_event, drive: unknown, zipPath: unknown
     ) {
         return {
             ok: false,
-            message: "Invalid zip file path"
+            error: "Invalid zip file path"
         }
     }
 
@@ -123,7 +123,7 @@ ipcMain.handle("epaath:extract", async (_event, drive: unknown, zipPath: unknown
         if (!result.ok) {
             return {
                 ok: false,
-                message: output || 'Extraction failed'
+                error: output || 'Extraction failed'
             }
         }
         return {
@@ -146,7 +146,7 @@ ipcMain.handle("env:setHostIp", async (_event, folder: unknown, hostIp: unknown)
     }
 
     if (typeof hostIp !== "string" || !isValidHost(hostIp.trim())) {
-        return { ok: false, message: "Enter a valid IPv4 adress or host name" }
+        return { ok: false, error: "Enter a valid IPv4 adress or host name" }
     }
     const backendDir = path.join(folder, "edutech", "edutech-backend")
     const envDirs = [
@@ -175,7 +175,7 @@ ipcMain.handle("env:setHostIp", async (_event, folder: unknown, hostIp: unknown)
 ipcMain.handle("docker:up", async (event, folder: unknown) => {
     const log: Log = (text) => event.sender.send("build:log", text)
 
-    if (typeof folder !== "string" || String(folder.trim())) {
+    if (typeof folder !== "string" || !path.isAbsolute(folder)) {
         return {
             ok: false,
             error: "Select a destination folder first."
@@ -252,7 +252,7 @@ ipcMain.handle("docker:up", async (event, folder: unknown) => {
 
     await run("docker compose ps")
 
-    return{ok:true}
+    return{ok:true, message: "Build project completed."}
 })
 
 // run git clone inside cwd.
@@ -342,7 +342,7 @@ ipcMain.handle("setup:run", async (event, folder: unknown) => {
     //     if (!result.ok) return { ok: false, error: "Frontend clone failed." };
     // }
 
-    return { ok: true }
+    return { ok: true, message: "Project setup completed successfully" }
 })
 
 function createWindow() {

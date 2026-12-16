@@ -13,7 +13,7 @@ export default function EnvSetup({ folder, onStatus }: Props) {
     onStatus("pending");
     try {
       const result = await window.electronAPI.setHostIp(folder, hostIp);
-      setLogs(`${result.ok ? "✓" : "x"} ${result.message}\n`);
+      setLogs(result.ok ? `\n✓${result.message} \n` : `\n✗ ${result.error}\n`);
       onStatus(`${result.ok ? "completed" : "failed"}`);
     } catch (err) {
       setLogs(`x ${err instanceof Error ? err.message : String(err)}`);
