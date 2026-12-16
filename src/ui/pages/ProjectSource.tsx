@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, useRef } from "react";
 import type { Status } from "../utils/steps";
 
 type Props = { folder: string; onStatus: (status: Status) => void };
@@ -6,6 +6,13 @@ type Props = { folder: string; onStatus: (status: Status) => void };
 export default function ProjectSource({ folder, onStatus }: Props) {
   const [logs, setLogs] = useState("");
   const [running, setRunning] = useState(false);
+  const logsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (logsRef.current) {
+      logsRef.current.scrollTop = logsRef.current.scrollHeight;
+    }
+  }, [logs]);
 
   // Subscribe once; the returned function unsubscribes when the page unmounts
   useEffect(
@@ -49,7 +56,7 @@ export default function ProjectSource({ folder, onStatus }: Props) {
         </button>
       </div>
 
-      <div className="logs">
+      <div className="logs" ref={logsRef}>
         <pre>{logs || "Logs will appear here."}</pre>
       </div>
     </>
