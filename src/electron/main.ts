@@ -17,14 +17,6 @@ const BACKEND_BRANCH = "sagun_docker"
 const psQuote = (s: string) => `'${s.replace(/'/g, "''")}'`; // powershell quote
 // retry delay for db migrations
 const sleep = (seconds: number) => new Promise<void>((resolve) => setTimeout(resolve, seconds * 1000))
-
-function checkOS() {
-    if (process.platform !== "win32") {
-        return { ok: false, error: "Windows OS Required." }
-    }
-    return
-}
-
 // Get accesible windows drives and list them in ui
 ipcMain.handle("drive:list", async () => {
     // available drives
@@ -105,6 +97,9 @@ ipcMain.handle("epaath:extract", async (_event, drive: unknown, zipPath: unknown
             }
         }
 
+        if (process.platform !== "win32") {
+            return { ok: false, error: "Windows OS Required." }
+        }
         // script for extraction
         const script = `
                 $ErrorActionPreference = 'Stop'
@@ -174,6 +169,10 @@ ipcMain.handle("env:setHostIp", async (_event, folder: unknown, hostIp: unknown)
 
 ipcMain.handle("docker:up", async (event, folder: unknown) => {
     const log: Log = (text) => event.sender.send("build:log", text)
+
+    if (process.platform !== "win32") {
+        return { ok: false, error: "Windows OS Required." }
+    }
 
     if (typeof folder !== "string" || !path.isAbsolute(folder)) {
         return {
@@ -252,7 +251,7 @@ ipcMain.handle("docker:up", async (event, folder: unknown) => {
 
     await run("docker compose ps")
 
-    return{ok:true, message: "Build project completed."}
+    return { ok: true, message: "Build project completed." }
 })
 
 // run git clone inside cwd.
@@ -267,7 +266,9 @@ ipcMain.handle("setup:run", async (event, folder: unknown) => {
     const log: Log = (text) => event.sender.send("setup:log", text)
 
     // check if the app is running on another platform
-    checkOS()
+    if (process.platform !== "win32") {
+        return { ok: false, error: "Windows OS Required." }
+    }
     // validating the folder that comes from the renderer
     // check if it is string or if the string is absolute path and not relative path
     if (typeof folder !== "string" || !path.isAbsolute(folder)) {
