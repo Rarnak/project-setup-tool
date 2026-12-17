@@ -12,7 +12,7 @@ export async function setComposeDrive(filePath: string, letter: string): Promise
         (_match, prefix: string, rest: string) => {
             count++
             // function form, so nothing in the replacement is read as a pattern
-            return `${prefix}${letter.toLowerCase()}${rest}}`
+            return `${prefix}${letter.toLowerCase()}${rest}`
         }
     )
 
