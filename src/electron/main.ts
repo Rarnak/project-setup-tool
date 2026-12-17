@@ -5,6 +5,7 @@ import fs from "node:fs/promises" // promise based version of nodes file system 
 import { existsSync } from "node:fs";
 import { runPowerShell } from "./services/psRunner.js";
 import { isValidHost, setEnvValue, createFromExample } from "./services/envFile.js";
+import { setComposeDrive } from "./services/composeFile.js";
 
 type Log = (text: string) => void
 
@@ -167,7 +168,7 @@ ipcMain.handle("env:setHostIp", async (_event, folder: unknown, hostIp: unknown)
     }
 })
 
-ipcMain.handle("docker:up", async (event, folder: unknown) => {
+ipcMain.handle("docker:up", async (event, folder: unknown, drive: unknown) => {
     const log: Log = (text) => event.sender.send("build:log", text)
 
     if (process.platform !== "win32") {
@@ -179,6 +180,10 @@ ipcMain.handle("docker:up", async (event, folder: unknown) => {
             ok: false,
             error: "Select a destination folder first."
         }
+    }
+
+    if (typeof drive !== "string" || !/^[A-Z]:\\$/i.test(drive)) {
+        return { ok: false, message: "Invalid drive selected" };
     }
 
     const rootDir = path.join(folder, "edutech", "edutech-backend")
@@ -195,6 +200,18 @@ ipcMain.handle("docker:up", async (event, folder: unknown) => {
         return { ok: false, error: "Docker Desktop is not running or is unavailable." };
     }
     log("[SUCCESS] Docker is running.\n");
+
+    // set the drive for docker compose
+    log("\n== SETTING MEDIA DRIVE ==\n");
+    try {
+        // drive is "D:\" here, so [0] is the letter
+        const changed = await setComposeDrive(path.join(rootDir, "docker-compose.yml"), drive[0]);
+        log(`[INFO] Drive set to ${drive[0].toUpperCase()}: on ${changed} volume line(s).\n`);
+    } catch (err) {
+        const reason = err instanceof Error ? err.message : String(err);
+        log(`[ERROR] Could not update docker-compose.yml: ${reason}\n`);
+        return { ok: false, message: "Could not update docker-compose.yml." };
+    }
 
     // start docker compose
     log("\n== BUILDING AND STARTING CONTAINERS ==\n");

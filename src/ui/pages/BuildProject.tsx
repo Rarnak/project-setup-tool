@@ -4,10 +4,29 @@ import type { Status } from "../utils/steps";
 type Props = { folder: string; onStatus: (status: Status) => void };
 
 export default function BuildProject({ folder, onStatus }: Props) {
+  const [drives, setDrives] = useState<string[]>([]);
+  const [drive, setDrive] = useState("");
   const [logs, setLogs] = useState("");
   const [running, setRunning] = useState(false);
   const logsRef = useRef<HTMLDivElement>(null);
 
+  // fetch available drives when the component is mounted
+  useEffect(() => {
+    async function loadDrives() {
+      try {
+        const availableDrives = await window.electronAPI.getDrives();
+        setDrives(availableDrives);
+
+        if (availableDrives.length === 0) {
+          setLogs("No available drives found.");
+        }
+      } catch (error) {
+        setLogs(error instanceof Error ? error.message : String(error));
+      }
+    }
+
+    loadDrives();
+  }, []);
   useEffect(() => {
     if (logsRef.current) {
       logsRef.current.scrollTop = logsRef.current.scrollHeight;
@@ -21,11 +40,13 @@ export default function BuildProject({ folder, onStatus }: Props) {
   );
 
   async function handleBuild() {
+    if (!drive || running) return;
+
     setRunning(true);
     setLogs("");
     onStatus("running");
     try {
-      const result = await window.electronAPI.dockerUp(folder);
+      const result = await window.electronAPI.dockerUp(folder, drive);
       setLogs(
         (prev) =>
           prev +
@@ -48,12 +69,37 @@ export default function BuildProject({ folder, onStatus }: Props) {
     <>
       <h1>Build Project</h1>
       <p>Build and start the Docker containers.</p>
+      <div className="form">
+        {/* Drive selection dropdown */}
+        <label htmlFor="drive">Select Drive</label>
+        <div className="field-row">
+          <select
+            id="drive"
+            value={drive}
+            disabled={running}
+            onChange={(e) => {
+              setDrive(e.target.value);
+
+              setLogs("");
+
+              onStatus("pending");
+            }}
+          >
+            <option value="">Select a drive</option>
+            {drives.map((item) => (
+              <option key={item} value={item}>
+                {item}
+              </option>
+            ))}
+          </select>
+        </div>
+      </div>
       <button
         className="primary start"
         onClick={handleBuild}
         disabled={running}
       >
-        {running ? "Building..." : "Build & Start"}
+        {running ? "Building..." : "Build"}
       </button>
       <div className="logs" ref={logsRef}>
         <pre>{logs || "Logs will appear here."}</pre>

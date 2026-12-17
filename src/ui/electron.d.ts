@@ -21,7 +21,7 @@ declare global {
 
       extractEpaath: (drive: string, zipPath: string) => Promise<IpcResult>;
 
-      dockerUp: (folder: string) => Promise<IpcResult>;
+      dockerUp: (folder: string, drive: string) => Promise<IpcResult>;
 
       onBuildLog: (cb: (text: string) => void) => () => void;
     };

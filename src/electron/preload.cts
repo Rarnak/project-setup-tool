@@ -25,7 +25,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
     extractEpaath: (drive: string, zipPath: string) =>
         ipcRenderer.invoke("epaath:extract", drive, zipPath),
 
-    dockerUp: (folder: string) => ipcRenderer.invoke("docker:up", folder),
+    dockerUp: (folder: string, drive: string) => ipcRenderer.invoke("docker:up", folder, drive),
 
     onBuildLog: (cb: (text: string) => void) => {
         const listener = (_e: IpcRendererEvent, text: string) => cb(text);
