@@ -214,7 +214,7 @@ ipcMain.handle("docker:up", async (event, folder: unknown) => {
     for (let i = 1; i <= maxRetries; i++) {
         log(`[INFO] PostgreSQL readiness check: Attempt ${i} of ${maxRetries}\n`);
 
-        if ((await run("docker compose exec -T local-db pg_isready")).ok) {
+        if ((await run("docker compose exec -T local-db pg_isready -h 127.0.0.1")).ok) {
             dbReady = true
             log("[SUCCESS] PostgreSQL is accepting connections!\n");
             break
