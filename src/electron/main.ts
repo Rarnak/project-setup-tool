@@ -358,7 +358,7 @@ ipcMain.handle("docker:up", async (event, folder: unknown, drive: unknown) => {
 })
 
 ipcMain.handle("s3:sync", async (event, folder: unknown) => {
-    const log: Log = (text) => event.sender.send("build:log", text)
+    const log: Log = (text) => event.sender.send("s3:log", text)
 
     if (process.platform !== "win32") {
         return { ok: false, error: "Windows OS Required." }

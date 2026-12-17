@@ -19,7 +19,7 @@ export default function S3Setup({ folder, onStatus }: Props) {
   );
 
   async function handleSync() {
-    if (!running) return;
+    if (running) return;
 
     setRunning(true);
     setLogs("logs");
