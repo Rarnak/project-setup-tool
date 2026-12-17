@@ -211,7 +211,7 @@ ipcMain.handle("epaath:extract", async (_event, drive: unknown, zipPath: unknown
         }
     }
 
-    const destination = path.join(drive, "epaath-media")
+    const destination = path.join(drive, "epaath")
     try {
         // accesibility check before extraction
         await fs.access(drive)
