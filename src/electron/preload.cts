@@ -32,4 +32,12 @@ contextBridge.exposeInMainWorld("electronAPI", {
         ipcRenderer.on("build:log", listener);
         return () => ipcRenderer.removeListener("build:log", listener);
     },
+
+    s3Sync: (folder: string) => ipcRenderer.invoke("s3:sync", folder),
+
+    onS3Log: (cb: (text: string) => void) => {
+        const listener = (_e: IpcRendererEvent, text: string) => cb(text);
+        ipcRenderer.on("s3:log", listener);
+        return () => ipcRenderer.removeListener("s3:log", listener);
+    }
 })

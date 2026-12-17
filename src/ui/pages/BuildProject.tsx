@@ -50,7 +50,7 @@ export default function BuildProject({ folder, onStatus }: Props) {
       setLogs(
         (prev) =>
           prev +
-          (result.ok ? "\n✓ Containers started\n" : `\n✗ ${result.error}\n`),
+          (result.ok ? `\n✓${result.message}\n` : `\n✗ ${result.error}\n`),
       );
       onStatus(result.ok ? "completed" : "failed");
     } catch (err) {

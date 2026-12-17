@@ -18,6 +18,132 @@ const BACKEND_BRANCH = "sagun_docker"
 const psQuote = (s: string) => `'${s.replace(/'/g, "''")}'`; // powershell quote
 // retry delay for db migrations
 const sleep = (seconds: number) => new Promise<void>((resolve) => setTimeout(resolve, seconds * 1000))
+
+// run git clone inside cwd.
+function gitClone(log: Log, url: string, opts: { cwd: string; branch?: string; target?: string }) {
+    const branch = opts.branch ? `-b ${psQuote(opts.branch)} ` : ""; // checks out the given branch
+    const target = opts.target ? ` ${psQuote(opts.target)}` : "";   // clones into the target folder
+    return runPowerShell(`git clone ${branch}${psQuote(url)}${target}`, log, opts.cwd);
+}
+
+ipcMain.handle("setup:run", async (event, folder: unknown) => {
+    // every log is pushed to the line that clicked clone button
+    const log: Log = (text) => event.sender.send("setup:log", text)
+
+    // check if the app is running on another platform
+    if (process.platform !== "win32") {
+        return { ok: false, error: "Windows OS Required." }
+    }
+    // validating the folder that comes from the renderer
+    // check if it is string or if the string is absolute path and not relative path
+    if (typeof folder !== "string" || !path.isAbsolute(folder)) {
+        return { ok: false, error: "Setup a destination folder first." }
+    }
+    try {
+        if (!(await fs.stat(folder)).isDirectory()) {
+            return { ok: false, error: `Not a directory: ${folder}` }
+        }
+    } catch {
+        return { ok: false, error: `Folder does not exist :${folder}` }
+    }
+
+    const edutechDir = path.join(folder, "edutech")
+    const backendDir = path.join(edutechDir, "edutech-backend")
+    const mediaDir = path.join(edutechDir, "edutech-media")
+    const frontendDir = path.join(backendDir, "school-website")
+
+    log(`Destination : ${folder}`)
+
+    // create edutech folder
+    try {
+        await fs.mkdir(edutechDir, { recursive: true });
+    } catch (err) {
+        return { ok: false, error: `Could not create edutech folder: ${err instanceof Error ? err.message : err}` };
+    }
+
+    // clone the backend repo if the folder is missing
+    log("\n== Backend ==\n")
+    if (existsSync(backendDir)) {
+        log(`edutech-backend already exists, skipping clone.\n`)
+    } else {
+        log(`edutech-backend not found, cloning...\n`)
+        const result = await gitClone(log, BACKEND_URL, { cwd: edutechDir, branch: BACKEND_BRANCH, target: backendDir })
+        // target ensures the backend repo is cloned into the backendDir
+        if (!result.ok) return { ok: false, error: "Backend clone failed." }
+    }
+
+    // create a media folder if it does not exist
+    log("\n== Media ==\n")
+    if (existsSync(mediaDir)) {
+        log(`edutech-media folder already exists, skipping\n`)
+    } else {
+        try {
+            await fs.mkdir(mediaDir);
+            log(`Created ${mediaDir}\n`)
+        } catch (err) {
+            return { ok: false, error: `Count not create edutech_media: ${err instanceof Error ? err.message : err}` }
+        }
+    }
+
+    // clone the frontend repo instead the folder we selected
+    log("\n== Frontend ==\n")
+    // name dependency issue might occur here is the repo name is changed from "school-website" to anything else
+    // check whether the folder exists
+    await fs.mkdir(frontendDir, { recursive: true })
+
+    // check if the folder is empty
+    const entries = await fs.readdir(frontendDir)
+
+    if (entries.length === 0) {
+        log(`cloning branch ${FRONTEND_BRANCH} into ${frontendDir}`)
+        const result = await gitClone(log, FRONTEND_URL, { cwd: backendDir, branch: FRONTEND_BRANCH, target: frontendDir })
+        if (!result.ok) return { ok: false, error: "Frontend clone failed." };
+    }
+
+    // if (existsSync(frontendDir)) {
+    //     log(`school-website already exists, skipping clone.\n`)
+    // } else {
+    //     log(`Cloning branch ${FRONTEND_BRANCH} into ${folder}...\n`)
+    //     const result = await gitClone(log, FRONTEND_URL, { cwd: folder, branch: FRONTEND_BRANCH });
+    //     if (!result.ok) return { ok: false, error: "Frontend clone failed." };
+    // }
+
+    return { ok: true, message: "Project setup completed successfully" }
+})
+
+ipcMain.handle("env:setHostIp", async (_event, folder: unknown, hostIp: unknown) => {
+    if (typeof folder !== "string" || !path.isAbsolute(folder)) {
+        return { ok: false, error: "Select a destination folder first" }
+    }
+
+    if (typeof hostIp !== "string" || !isValidHost(hostIp.trim())) {
+        return { ok: false, error: "Enter a valid IPv4 adress or host name" }
+    }
+    const backendDir = path.join(folder, "edutech", "edutech-backend")
+    const envDirs = [
+        backendDir,
+        path.join(backendDir, "react-app", "content-writer")
+    ]
+
+    try {
+
+        for (const dir of envDirs) {
+            const source = path.join(dir, ".env.docker.example")
+            const target = path.join(dir, ".env")
+
+            await createFromExample(source, target)
+            await setEnvValue(target, "HOST_IP", hostIp.trim())
+        }
+        return {
+            ok: true,
+            message: `HOST_IP set to ${hostIp.trim()} in both .env files`
+        }
+    } catch (err) {
+        return { ok: false, error: err instanceof Error ? err.message : String(err) }
+    }
+})
+
+
 // Get accesible windows drives and list them in ui
 ipcMain.handle("drive:list", async () => {
     // available drives
@@ -136,38 +262,6 @@ ipcMain.handle("epaath:extract", async (_event, drive: unknown, zipPath: unknown
     }
 })
 
-ipcMain.handle("env:setHostIp", async (_event, folder: unknown, hostIp: unknown) => {
-    if (typeof folder !== "string" || !path.isAbsolute(folder)) {
-        return { ok: false, error: "Select a destination folder first" }
-    }
-
-    if (typeof hostIp !== "string" || !isValidHost(hostIp.trim())) {
-        return { ok: false, error: "Enter a valid IPv4 adress or host name" }
-    }
-    const backendDir = path.join(folder, "edutech", "edutech-backend")
-    const envDirs = [
-        backendDir,
-        path.join(backendDir, "react-app", "content-writer")
-    ]
-
-    try {
-
-        for (const dir of envDirs) {
-            const source = path.join(dir, ".env.docker.example")
-            const target = path.join(dir, ".env")
-
-            await createFromExample(source, target)
-            await setEnvValue(target, "HOST_IP", hostIp.trim())
-        }
-        return {
-            ok: true,
-            message: `HOST_IP set to ${hostIp.trim()} in both .env files`
-        }
-    } catch (err) {
-        return { ok: false, error: err instanceof Error ? err.message : String(err) }
-    }
-})
-
 ipcMain.handle("docker:up", async (event, folder: unknown, drive: unknown) => {
     const log: Log = (text) => event.sender.send("build:log", text)
 
@@ -254,14 +348,6 @@ ipcMain.handle("docker:up", async (event, folder: unknown, drive: unknown) => {
         return { ok: false, error: "Database migration failed." }
     }
     log("[SUCCESS] Database migrations completed successfully!\n");
-
-    // run all sync script
-    log("\n== RUNNING DATA SYNCHRONIZATION ==\n");
-    log("[INFO] Executing run-all-sync.sh inside Laravel container...\n");
-    if (!(await run('docker compose exec -T app bash -lc "bash ./run-all-sync.sh"')).ok) {
-        return { ok: false, error: "run-all-sync.sh execution failed." }
-    }
-    log("[SUCCESS] All synchronization tasks completed successfully!\n");
     // show container status
     log("\n== DOCKER CONTAINER STATUS ==\n");
     log("[INFO] Listing project containers...\n");
@@ -271,96 +357,38 @@ ipcMain.handle("docker:up", async (event, folder: unknown, drive: unknown) => {
     return { ok: true, message: "Build project completed." }
 })
 
-// run git clone inside cwd.
-function gitClone(log: Log, url: string, opts: { cwd: string; branch?: string; target?: string }) {
-    const branch = opts.branch ? `-b ${psQuote(opts.branch)} ` : ""; // checks out the given branch
-    const target = opts.target ? ` ${psQuote(opts.target)}` : "";   // clones into the target folder
-    return runPowerShell(`git clone ${branch}${psQuote(url)}${target}`, log, opts.cwd);
-}
+ipcMain.handle("s3:sync", async (event, folder: unknown) => {
+    const log: Log = (text) => event.sender.send("build:log", text)
 
-ipcMain.handle("setup:run", async (event, folder: unknown) => {
-    // every log is pushed to the line that clicked clone button
-    const log: Log = (text) => event.sender.send("setup:log", text)
-
-    // check if the app is running on another platform
     if (process.platform !== "win32") {
         return { ok: false, error: "Windows OS Required." }
     }
-    // validating the folder that comes from the renderer
-    // check if it is string or if the string is absolute path and not relative path
+
     if (typeof folder !== "string" || !path.isAbsolute(folder)) {
-        return { ok: false, error: "Setup a destination folder first." }
-    }
-    try {
-        if (!(await fs.stat(folder)).isDirectory()) {
-            return { ok: false, error: `Not a directory: ${folder}` }
-        }
-    } catch {
-        return { ok: false, error: `Folder does not exist :${folder}` }
-    }
-
-    const edutechDir = path.join(folder, "edutech")
-    const backendDir = path.join(edutechDir, "edutech-backend")
-    const mediaDir = path.join(edutechDir, "edutech-media")
-    const frontendDir = path.join(backendDir, "school-website")
-
-    log(`Destination : ${folder}`)
-
-    // create edutech folder
-    try {
-        await fs.mkdir(edutechDir, { recursive: true });
-    } catch (err) {
-        return { ok: false, error: `Could not create edutech folder: ${err instanceof Error ? err.message : err}` };
-    }
-
-    // clone the backend repo if the folder is missing
-    log("\n== Backend ==\n")
-    if (existsSync(backendDir)) {
-        log(`edutech-backend already exists, skipping clone.\n`)
-    } else {
-        log(`edutech-backend not found, cloning...\n`)
-        const result = await gitClone(log, BACKEND_URL, { cwd: edutechDir, branch: BACKEND_BRANCH, target: backendDir })
-        // target ensures the backend repo is cloned into the backendDir
-        if (!result.ok) return { ok: false, error: "Backend clone failed." }
-    }
-
-    // create a media folder if it does not exist
-    log("\n== Media ==\n")
-    if (existsSync(mediaDir)) {
-        log(`edutech-media folder already exists, skipping\n`)
-    } else {
-        try {
-            await fs.mkdir(mediaDir);
-            log(`Created ${mediaDir}\n`)
-        } catch (err) {
-            return { ok: false, error: `Count not create edutech_media: ${err instanceof Error ? err.message : err}` }
+        return {
+            ok: false,
+            error: "Select a destination folder first"
         }
     }
 
-    // clone the frontend repo instead the folder we selected
-    log("\n== Frontend ==\n")
-    // name dependency issue might occur here is the repo name is changed from "school-website" to anything else
-    // check whether the folder exists
-    await fs.mkdir(frontendDir, { recursive: true })
+    const rootDir = path.join(folder, "edutech", "edutech-backend")
 
-    // check if the folder is empty
-    const entries = await fs.readdir(frontendDir)
+    const run = (command: string) => runPowerShell(command, log, rootDir)
 
-    if (entries.length === 0) {
-        log(`cloning branch ${FRONTEND_BRANCH} into ${frontendDir}`)
-        const result = await gitClone(log, FRONTEND_URL, { cwd: backendDir, branch: FRONTEND_BRANCH, target: frontendDir })
-        if (!result.ok) return { ok: false, error: "Frontend clone failed." };
+    // run all sync script
+    log("\n== RUNNING DATA SYNCHRONIZATION ==\n");
+    log("[INFO] Executing run-all-sync.sh inside Laravel container...\n");
+    const sync = await run('docker compose exec -T app bash -lc "bash ./run-all-sync.sh"')
+    if (sync == null) {
+        return { ok: false, error: "Could not run the sync" }
     }
-
-    // if (existsSync(frontendDir)) {
-    //     log(`school-website already exists, skipping clone.\n`)
-    // } else {
-    //     log(`Cloning branch ${FRONTEND_BRANCH} into ${folder}...\n`)
-    //     const result = await gitClone(log, FRONTEND_URL, { cwd: folder, branch: FRONTEND_BRANCH });
-    //     if (!result.ok) return { ok: false, error: "Frontend clone failed." };
-    // }
-
-    return { ok: true, message: "Project setup completed successfully" }
+    if (sync.ok) {
+        log("[SUCCESS] All synchronization tasks completed successfully!\n");
+    } else {
+        // Some files failed to download. Not treated as an error, but the user is told.
+        log(`[WARNING] Sync finished with warnings (exit code ${sync.code}). Some files may not have downloaded.\n`);
+    }
+    return { ok: true, message: "Data synchronisation finished." }
 })
 
 function createWindow() {

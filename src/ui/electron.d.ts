@@ -1,8 +1,8 @@
 // Tells the React side what the preload script exposes.
 export { };
 type IpcResult =
-    | { ok: true; message: string }
-    | { ok: false; error: string };
+  | { ok: true; message: string }
+  | { ok: false; error: string };
 
 declare global {
   interface Window {
@@ -24,6 +24,10 @@ declare global {
       dockerUp: (folder: string, drive: string) => Promise<IpcResult>;
 
       onBuildLog: (cb: (text: string) => void) => () => void;
+
+      s3Sync: (folder: string) => Promise<IpcResult>;
+
+      onS3Log: (cb: (text: string) => void) => () => void;
     };
   }
 }
