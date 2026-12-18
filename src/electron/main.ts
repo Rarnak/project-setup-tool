@@ -309,7 +309,7 @@ ipcMain.handle("s3:extractZip", async (event, folder: unknown, zipPath: unknown)
     const driveRoot = path.parse(folder).root;
 
     const log: Log = (text) => event.sender.send("s3:log", text);
-    return extractZipFile(zipPath, driveRoot, log);
+    return extractZipFile(zipPath, path.join(driveRoot,"edutech-media"), log);
 });
 
 ipcMain.handle("docker:up", async (event, folder: unknown, drive: unknown) => {

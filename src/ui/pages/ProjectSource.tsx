@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState} from "react";
 import type { Status } from "../utils/steps";
 import LogPanel from "../components/LogPanel";
 
@@ -9,15 +9,7 @@ export default function ProjectSource({ folder, onStatus }: Props) {
   const [zipPath, setZipPath] = useState("");
   const [logs, setLogs] = useState("");
   const [running, setRunning] = useState(false);
-  const logsRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (logsRef.current) {
-      logsRef.current.scrollTop = logsRef.current.scrollHeight;
-    }
-  }, [logs]);
-
-  // Subscribe once; the returned function unsubscribes when the page unmounts
   useEffect(
     () =>
       window.electronAPI.onSetupLog((text) => setLogs((prev) => prev + text)),

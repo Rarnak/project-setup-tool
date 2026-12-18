@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState} from "react";
 import type { Status } from "../utils/steps";
 import LogPanel from "../components/LogPanel";
 
@@ -10,13 +10,7 @@ export default function S3Setup({ folder, onStatus }: Props) {
 
   const [logs, setLogs] = useState("");
   const [running, setRunning] = useState(false);
-  const logsRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (logsRef.current) {
-      logsRef.current.scrollTop = logsRef.current.scrollHeight;
-    }
-  }, [logs]);
   useEffect(
     () => window.electronAPI.onS3Log((text) => setLogs((prev) => prev + text)),
     [],
@@ -30,7 +24,7 @@ export default function S3Setup({ folder, onStatus }: Props) {
   async function handleExtract() {
     if (!zipPath || running) return;
     setRunning(true);
-    setLogs(`Extracting to ${folder} ...\n`);
+    setLogs(`Preparing S3 extraction\n`);
     onStatus("running");
     try {
       const result = await window.electronAPI.extractS3Zip(folder, zipPath);

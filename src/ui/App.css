@@ -537,8 +537,6 @@ p {
   margin-right: 4px;
 }
 .logs {
-  display: flex;
-  justify-content: flex-start;
   margin-top: 20px;
   background: #181b20;
   border: 1px solid #353a44;

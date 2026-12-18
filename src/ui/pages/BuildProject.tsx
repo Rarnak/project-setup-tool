@@ -1,4 +1,4 @@
-import { useEffect, useState, useRef } from "react";
+import { useEffect, useState } from "react";
 import type { Status } from "../utils/steps";
 import LogPanel from "../components/LogPanel";
 
@@ -9,7 +9,6 @@ export default function BuildProject({ folder, onStatus }: Props) {
   const [drive, setDrive] = useState("");
   const [logs, setLogs] = useState("");
   const [running, setRunning] = useState(false);
-  const logsRef = useRef<HTMLDivElement>(null);
 
   // fetch available drives when the component is mounted
   useEffect(() => {
@@ -28,12 +27,7 @@ export default function BuildProject({ folder, onStatus }: Props) {
 
     loadDrives();
   }, []);
-  useEffect(() => {
-    if (logsRef.current) {
-      logsRef.current.scrollTop = logsRef.current.scrollHeight;
-    }
-  }, [logs]);
-  // Stream build output into the log panel; the returned function unsubscribes
+
   useEffect(
     () =>
       window.electronAPI.onBuildLog((text) => setLogs((prev) => prev + text)),

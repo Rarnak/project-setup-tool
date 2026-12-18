@@ -2,18 +2,23 @@ import { useEffect, useRef } from "react";
 
 type Props = { logs: string; placeholder?: string };
 
-export default function LogPanel({ logs, placeholder = "Logs will appear here." }: Props) {
-  const endRef = useRef<HTMLDivElement>(null);
+export default function LogPanel({
+  logs,
+  placeholder = "Logs will appear here.",
+}: Props) {
+  const logsRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (!logs) return;
-    endRef.current?.scrollIntoView({ block: "nearest" });
+    const container = logsRef.current;
+
+    if (container) {
+      container.scrollTop = container.scrollHeight;
+    }
   }, [logs]);
 
   return (
-    <div className="logs">
+    <div className="logs" ref={logsRef}>
       <pre>{logs || placeholder}</pre>
-      <div ref={endRef} />
     </div>
   );
 }
