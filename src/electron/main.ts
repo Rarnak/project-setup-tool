@@ -7,6 +7,7 @@ import { runPowerShell } from "./services/psRunner.js";
 import { isValidHost, setEnvValue, createFromExample } from "./services/envFile.js";
 import { setComposeDrive } from "./services/composeFile.js";
 import { extractZipFile } from "./services/extractZipFile.js";
+import { getLocalIPs } from "./services/network.js";
 
 export type Log = (text: string) => void
 
@@ -118,6 +119,19 @@ ipcMain.handle("setup:run", async (event, folder: unknown) => {
     // }
 
     return { ok: true, message: "Project setup completed successfully" }
+})
+
+ipcMain.handle("env:getLocalIPs",() => {
+    try{
+        const ips = getLocalIPs()
+
+        return {ok: true, ips}
+    } catch (err) {
+        return {
+            ok: false,
+            error: err instanceof Error ? err.message : "Failed to detect local IP addresses."
+        }
+    }
 })
 
 ipcMain.handle("env:setHostIp", async (_event, folder: unknown, hostIp: unknown) => {

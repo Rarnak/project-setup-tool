@@ -4,6 +4,10 @@ type IpcResult =
   | { ok: true; message: string }
   | { ok: false; error: string };
 
+type LocalIPResult =
+  | { ok: true; ips: string[] }
+  | { ok: false; error: string }
+
 declare global {
   interface Window {
     electronAPI: {
@@ -12,6 +16,8 @@ declare global {
       runSetup: (folder: string) => Promise<IpcResult>;
 
       onSetupLog: (onLog: (text: string) => void) => () => void;
+
+      getLocalIPs: () => Promise<LocalIPResult>;
 
       setHostIp: (folder: string, hostIp: string) => Promise<IpcResult>;
 

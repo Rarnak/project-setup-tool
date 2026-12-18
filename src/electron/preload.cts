@@ -14,6 +14,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
         return () => ipcRenderer.removeListener("setup:log", listener); // unsubscribe
     },
 
+    getLocalIPs: () => ipcRenderer.invoke("env:getLocalIPs"),
+    
     setHostIp: (folder: string, hostIp: string) => ipcRenderer.invoke("env:setHostIp", folder, hostIp),
 
     getDrives: (): Promise<string[]> =>
