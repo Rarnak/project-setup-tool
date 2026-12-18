@@ -33,6 +33,8 @@ declare global {
       s3Sync: (folder: string) => Promise<IpcResult>;
 
       onS3Log: (cb: (text: string) => void) => () => void;
+
+      dockerStatus: (folder: string) => Promise<IpcResult>;
     };
   }
 }

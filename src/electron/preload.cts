@@ -48,5 +48,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
         const listener = (_e: IpcRendererEvent, text: string) => cb(text);
         ipcRenderer.on("s3:log", listener);
         return () => ipcRenderer.removeListener("s3:log", listener);
-    }
+    },
+
+    dockerStatus: (folder: string) => ipcRenderer.invoke("docker:status", folder)
 })

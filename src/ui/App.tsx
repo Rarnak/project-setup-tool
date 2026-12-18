@@ -6,36 +6,31 @@ import Home from "./pages/Home";
 import ProjectSource from "./pages/ProjectSource";
 import EnvSetup from "./pages/EnvSetup";
 import BuildProject from "./pages/BuildProject";
-import OleSetup from "./pages/OleSetup";
 import S3Setup from "./pages/S3Setup";
 import EpaathMediaSetup from "./pages/EpathMediaSetup";
 import icon from "./assets/icon.png";
 import "./App.css";
 import type { ComponentType } from "react";
+import Summary from "./components/Summary";
 
 // pages receive the folder (path)
 const pages: ComponentType<{
   folder: string;
   onStatus: (status: Status) => void;
-}>[] = [
-  ProjectSource,
-  EnvSetup,
-  EpaathMediaSetup,
-  BuildProject,
-  OleSetup,
-  S3Setup,
-];
+}>[] = [ProjectSource, EnvSetup, EpaathMediaSetup, BuildProject, S3Setup];
 const initialStatuses = (): Status[] => steps.map(() => "pending");
 
 export default function App() {
   const [step, setStep] = useState(-1);
   const [folder, setFolder] = useState("");
   const [statuses, setStatuses] = useState(initialStatuses);
-  const canContinue = statuses[step] === "completed" || statuses[step] === "failed"
+  const canContinue =
+    statuses[step] === "completed" || statuses[step] === "failed";
 
   const isHome = step === -1;
   const isFinished = step === steps.length;
   const allCompleted = statuses.every((status) => status === "completed");
+  const isLastStep = step === steps.length - 1;
   const isRunning = statuses.includes("running");
   const Page = pages[step];
 
@@ -96,21 +91,17 @@ export default function App() {
               <Timeline statuses={statuses} />
               <span>
                 {isFinished
-                  ? "Completed"
+                  ? allCompleted? "Completed" : "Summary"
                   : `Step ${step + 1} of ${steps.length}`}
               </span>
             </div>
             <div className="panel" key={step}>
               {isFinished ? (
-                <div className="complete">
-                  {allCompleted && <div className="success-icon">✓</div>}
-                  <h1>{allCompleted ? "Setup complete" : "Setup summary"}</h1>
-                  <p>
-                    {allCompleted
-                      ? "All steps have been marked comleted"
-                      : "Some steps are unfinished. Select a sidebar tab to continue."}
-                  </p>
-                </div>
+                <Summary
+                  folder={folder}
+                  allCompleted={allCompleted}
+                  statuses={statuses}
+                />
               ) : (
                 <Page
                   folder={folder}
@@ -141,7 +132,7 @@ export default function App() {
                   disabled={!canContinue}
                 >
                   {/* {step === 1 ? "Generate .env & Continue" : "Continue"} → */}
-                  Continue →
+                  {isLastStep && allCompleted ? "Finish" : "Continue"} →
                 </button>
               )}
             </footer>

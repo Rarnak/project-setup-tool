@@ -374,6 +374,77 @@ ipcMain.handle("s3:sync", async (event, folder: unknown) => {
     return { ok: true, message: "Data synchronisation finished." }
 })
 
+ipcMain.handle("docker:status", async (_event, folder: unknown) => {
+    if (typeof folder !== "string" || !path.isAbsolute(folder)) {
+        return { ok: false, error: "Select a destination folder first." }
+    }
+
+    const rootDir = path.join(folder, "edutech", "edutech-backend")
+    const frontendDir = path.join(rootDir, "school-website")
+
+    let ps = ""
+    const result = await runPowerShell("docker compose ps", (t) => { ps += t }, rootDir)
+
+    if (!result.ok){
+        return{
+            ok:false,
+            error: ps.trim() || "Could not retrieve Docker Status"
+        }
+    }
+    
+    let hostIp = "(not found)"
+    try {
+        const env = await fs.readFile(path.join(rootDir, ".env"), "utf8")
+        hostIp = env.match(/^HOST_IP=(.*)$/m)?.[1].trim() || hostIp;
+    } catch (err) {
+        // ENOENT = file missing; anything else (e.g. EACCES) is shown as its own message
+        const code = (err as NodeJS.ErrnoException).code;
+        hostIp = code === "ENOENT"
+            ? "(.env not found)"
+            : `(could not read .env: ${err instanceof Error ? err.message : String(err)})`;
+    }
+    const message = [
+        "== DOCKER CONTAINER STATUS ==",
+        ps.trim() || "No containers found.",
+        "",
+        "== EDUTECH SETUP SUMMARY ==",
+        `Project Root : ${rootDir}`,
+        `Git Branch   : ${FRONTEND_BRANCH}`,
+        `Host IP      : ${hostIp}`,
+        `Frontend     : ${frontendDir}`,
+        "",
+        "Useful Docker commands:",
+        "  docker compose ps",
+        "  docker compose logs -f",
+        "  docker compose logs -f app",
+        "  docker compose exec app bash",
+        "  docker compose restart",
+        "  docker compose down",
+    ].join("\n");
+
+    return { ok: true, message };
+})
+
+// ipcMain.handle("docker:status", async (_event, folder: unknown) => {
+//   // Needed because the path comes from the renderer. Not part of the script.
+//   if (typeof folder !== "string" || !path.isAbsolute(folder)) {
+//     return { ok: false, error: "Select a destination folder first." };
+//   }
+
+//   // Same folder where docker compose runs.
+//   // NAME DEPENDENCY: update if the folder names change.
+//   const rootDir = path.join(folder, "edutech", "edutech_backend");
+
+//   // ---- 11. SHOW CONTAINER STATUS ----
+//   // Output is collected and returned instead of streamed to a log channel
+//   let output = "";
+//   const result = await runPowerShell("docker compose ps", (text) => { output += text; }, rootDir);
+
+//   return result.ok
+//     ? { ok: true, message: output.trim() || "No containers found." }
+//     : { ok: false, error: output.trim() || "Could not read container status." };
+// });
+
 function createWindow() {
     const mainWindow = new BrowserWindow({
         width: 800,
