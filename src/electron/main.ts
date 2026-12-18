@@ -6,12 +6,11 @@ import { existsSync } from "node:fs";
 import { runPowerShell } from "./services/psRunner.js";
 import { isValidHost, setEnvValue, createFromExample } from "./services/envFile.js";
 import { setComposeDrive } from "./services/composeFile.js";
-import { extractZipFile } from "./services/extractZipFile.js";
 import { getLocalIPs } from "./services/network.js";
 
 export type Log = (text: string) => void
 
-
+type IpcResult = { ok: true, message: string } | { ok: false, error: string }
 const BACKEND_URL = "https://dev2026.outlines-rnd.com/edutech-nepal/edutech-backend.git"
 const FRONTEND_URL = "https://dev2026.outlines-rnd.com/edutech-nepal/school-website.git"
 const FRONTEND_BRANCH = "pageRedirectBranch"
@@ -21,6 +20,46 @@ export const psQuote = (s: string) => `'${s.replace(/'/g, "''")}'`; // powershel
 // retry delay for db migrations
 const sleep = (seconds: number) => new Promise<void>((resolve) => setTimeout(resolve, seconds * 1000))
 
+export async function extractZipFile(zipPath: unknown, destDir: string, log?: Log): Promise<IpcResult> {
+    if (typeof zipPath !== "string" || !path.isAbsolute(zipPath) || path.extname(zipPath).toLowerCase() !== ".zip") {
+        return {
+            ok: false,
+            error: "Select a .zip file."
+        }
+    }
+
+    try {
+        if (!(await fs.stat(zipPath)).isFile()) return { ok: false, error: `Not a file: ${zipPath}.` }
+    } catch {
+        return {
+            ok: false,
+            error: `File not found: ${zipPath}.`
+        }
+    }
+
+    try {
+        await fs.mkdir(destDir, { recursive: true })
+    } catch (err) {
+        return {
+            ok: false,
+            error: `Count not create ${destDir}. ${err instanceof Error ? err.message : String(err)}`
+        }
+    }
+
+    let output = "";
+    const result = await runPowerShell(
+        `& "$env:SystemRoot/System32/tar.exe" -xvf ${psQuote(zipPath)} -C ${psQuote(destDir)}`,
+        (text) => {
+            output += text; // in order to return the message even in failure
+            log?.(text);
+        },
+    );
+
+    return result.ok
+        ? { ok: true, message: `Extracted ${path.basename(zipPath)} to ${destDir}` }
+        : { ok: false, error: output.trim().split("\n").slice(-3).join("\n") || "Extraction failed." };
+}
+
 // run git clone inside cwd.
 function gitClone(log: Log, url: string, opts: { cwd: string; branch?: string; target?: string }) {
     const branch = opts.branch ? `-b ${psQuote(opts.branch)} ` : ""; // checks out the given branch
@@ -28,12 +67,14 @@ function gitClone(log: Log, url: string, opts: { cwd: string; branch?: string; t
     return runPowerShell(`git clone ${branch}${psQuote(url)}${target}`, log, opts.cwd);
 }
 
-ipcMain.handle("project:extractZip", async (_event, folder: unknown, zipPath: unknown) => {
+ipcMain.handle("project:extractZip", async (event, folder: unknown, zipPath: unknown) => {
 
     if (typeof folder !== "string" || !path.isAbsolute(folder)) {
         return { ok: false, error: "Select a destination folder first." };
     }
-    return extractZipFile(zipPath, folder);
+
+    const log: Log = (text) => event.sender.send("setup:log", text);
+    return extractZipFile(zipPath, folder, log);
 });
 
 ipcMain.handle("setup:run", async (event, folder: unknown) => {
@@ -121,11 +162,11 @@ ipcMain.handle("setup:run", async (event, folder: unknown) => {
     return { ok: true, message: "Project setup completed successfully" }
 })
 
-ipcMain.handle("env:getLocalIPs",() => {
-    try{
+ipcMain.handle("env:getLocalIPs", () => {
+    try {
         const ips = getLocalIPs()
 
-        return {ok: true, ips}
+        return { ok: true, ips }
     } catch (err) {
         return {
             ok: false,
@@ -399,13 +440,13 @@ ipcMain.handle("docker:status", async (_event, folder: unknown) => {
     let ps = ""
     const result = await runPowerShell("docker compose ps", (t) => { ps += t }, rootDir)
 
-    if (!result.ok){
-        return{
-            ok:false,
+    if (!result.ok) {
+        return {
+            ok: false,
             error: ps.trim() || "Could not retrieve Docker Status"
         }
     }
-    
+
     let hostIp = "(not found)"
     try {
         const env = await fs.readFile(path.join(rootDir, ".env"), "utf8")
@@ -439,30 +480,10 @@ ipcMain.handle("docker:status", async (_event, folder: unknown) => {
     return { ok: true, message };
 })
 
-// ipcMain.handle("docker:status", async (_event, folder: unknown) => {
-//   // Needed because the path comes from the renderer. Not part of the script.
-//   if (typeof folder !== "string" || !path.isAbsolute(folder)) {
-//     return { ok: false, error: "Select a destination folder first." };
-//   }
-
-//   // Same folder where docker compose runs.
-//   // NAME DEPENDENCY: update if the folder names change.
-//   const rootDir = path.join(folder, "edutech", "edutech_backend");
-
-//   // ---- 11. SHOW CONTAINER STATUS ----
-//   // Output is collected and returned instead of streamed to a log channel
-//   let output = "";
-//   const result = await runPowerShell("docker compose ps", (text) => { output += text; }, rootDir);
-
-//   return result.ok
-//     ? { ok: true, message: output.trim() || "No containers found." }
-//     : { ok: false, error: output.trim() || "Could not read container status." };
-// });
-
 function createWindow() {
     const mainWindow = new BrowserWindow({
         width: 800,
-        height: 600,
+        height: 1000,
         resizable: false,
         webPreferences: {
             // preload runs before the main and rendered process and bridge them
@@ -485,37 +506,6 @@ function createWindow() {
         if (result.canceled) return null
         return result.filePaths[0]
     })
-
-    // ipc runs ls for the directory
-    // ipcMain.handle("shell:ls", async (_event, cwd: unknown) => {
-    //     // validate the data coming from renderer first
-    //     if (typeof cwd != "string" || cwd.trim() === "") {
-    //         return { ok: false, output: "No folder selected." }
-    //     }
-    //     try {
-    //         const stat = await fs.stat(cwd)
-    //         if (!stat.isDirectory()) {
-    //             return { ok: false, output: `Not a directory:${cwd}` }
-    //         }
-    //     } catch {
-    //         return { ok: false, output: `Folder does not exist: ${cwd}` }
-    //     }
-
-    //     const [file, args] = process.platform === "win32" ?
-    //         ["cmd.exe", ["/c", "dir"]] :
-    //         ["ls", ["-1sh"]]
-
-    //     // execFile does not spawn a shell and tags args as array
-    //     return new Promise<{ ok: boolean, output: string }>((resolve) => {
-    //         execFile(file, args, { cwd, windowsHide: true }, (error, stdout, stderr) => {
-    //             if (error) {
-    //                 resolve({ ok: false, output: stderr || error.message })
-    //             } else {
-    //                 resolve({ ok: true, output: stdout })
-    //             }
-    //         })
-    //     })
-    // })
 }
 
 app.on("ready", createWindow)

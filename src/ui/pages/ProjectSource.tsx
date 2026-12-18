@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import type { Status } from "../utils/steps";
+import LogPanel from "../components/LogPanel";
 
 type Props = { folder: string; onStatus: (status: Status) => void };
 
@@ -121,9 +122,7 @@ export default function ProjectSource({ folder, onStatus }: Props) {
           </button>
         </div>
       )}
-      <div className="logs" ref={logsRef}>
-        <pre>{logs || "Logs will appear here."}</pre>
-      </div>
+      <LogPanel logs={logs} />
     </>
   );
 }

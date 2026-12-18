@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import type { Status } from "../utils/steps";
+import LogPanel from "../components/LogPanel";
 
 type Props = { folder: string; onStatus: (status: Status) => void };
 
@@ -129,9 +130,7 @@ export default function S3Setup({ folder, onStatus }: Props) {
           Please be patient and keep the application open.
         </div>
       )}
-      <div className="logs" ref={logsRef}>
-        <pre>{logs || "Logs will appear here."}</pre>
-      </div>
+      <LogPanel logs={logs} />
     </>
   );
 }

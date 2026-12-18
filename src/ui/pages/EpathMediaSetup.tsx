@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { Status } from "../utils/steps";
+import LogPanel from "../components/LogPanel";
 
 type Props = {
   folder: string;
@@ -150,10 +151,7 @@ export default function EpaathMediaSetup({ onStatus }: Props) {
         </button>
       </div>
 
-      {/* Display extraction results using your existing logs styling */}
-      <div className="logs">
-        <pre>{logs || "Logs will appear here."}</pre>
-      </div>
+      <LogPanel logs={logs} />
     </>
   );
 }

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Status } from "../utils/steps";
+import LogPanel from "./LogPanel";
 
 type Props = {
   folder: string;
@@ -10,7 +11,8 @@ type Props = {
 const BUILD_STEP = 3;
 const S3_STEP = 4;
 
-const label = (s: Status) => (s === "completed" ? "Completed" : "Not completed");
+const label = (s: Status) =>
+  s === "completed" ? "Completed" : "Not completed";
 
 export default function Summary({ folder, allCompleted, statuses }: Props) {
   const [status, setStatus] = useState<string | null>(null);
@@ -41,16 +43,10 @@ export default function Summary({ folder, allCompleted, statuses }: Props) {
       <button onClick={handleShowSummary} disabled={loading}>
         {loading ? "Loading..." : "Setup summary"}
       </button>
-
       {status !== null && (
-        <div className="logs">
-          <pre>{status}</pre>
-          <pre>
-            Migrations   : {label(statuses[BUILD_STEP])}
-            {"\n"}
-            Data Sync    : {label(statuses[S3_STEP])}
-          </pre>
-        </div>
+        <LogPanel
+          logs={`${status}\n\nMigrations   : ${label(statuses[BUILD_STEP])}\nData Sync    : ${label(statuses[S3_STEP])}`}
+        />
       )}
     </div>
   );

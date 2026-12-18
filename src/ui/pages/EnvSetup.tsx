@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { Status } from "../utils/steps";
+import LogPanel from "../components/LogPanel";
 
 type Props = { folder: string; onStatus: (status: Status) => void };
 
@@ -120,9 +121,7 @@ export default function EnvSetup({ folder, onStatus }: Props) {
           </select>
         )}
       </div>
-      <div className="logs">
-        <pre>{logs || "Logs will appear here."}</pre>
-      </div>
+      <LogPanel logs={logs} />
     </>
   );
 }

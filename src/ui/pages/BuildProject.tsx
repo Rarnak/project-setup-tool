@@ -1,5 +1,6 @@
 import { useEffect, useState, useRef } from "react";
 import type { Status } from "../utils/steps";
+import LogPanel from "../components/LogPanel";
 
 type Props = { folder: string; onStatus: (status: Status) => void };
 
@@ -105,9 +106,7 @@ export default function BuildProject({ folder, onStatus }: Props) {
         <strong>💡 Tip:</strong> If the build fails, try clearing the Docker
         build cache and building again.
       </div>
-      <div className="logs" ref={logsRef}>
-        <pre>{logs || "Logs will appear here."}</pre>
-      </div>
+      <LogPanel logs={logs} />
     </>
   );
 }
