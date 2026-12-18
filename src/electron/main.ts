@@ -300,6 +300,18 @@ ipcMain.handle("epaath:extract", async (event, drive: unknown, zipPath: unknown)
     return extractZipFile(zipPath, destination, log);
 })
 
+ipcMain.handle("s3:extractZip", async (event, folder: unknown, zipPath: unknown) => {
+    if (typeof folder !== "string" || !path.isAbsolute(folder)) {
+        return { ok: false, error: "Select a destination folder first." };
+    }
+
+    // "C:\project\" -> "C:\"
+    const driveRoot = path.parse(folder).root;
+
+    const log: Log = (text) => event.sender.send("s3:log", text);
+    return extractZipFile(zipPath, driveRoot, log);
+});
+
 ipcMain.handle("docker:up", async (event, folder: unknown, drive: unknown) => {
     const log: Log = (text) => event.sender.send("build:log", text)
 
@@ -483,7 +495,7 @@ ipcMain.handle("docker:status", async (_event, folder: unknown) => {
 function createWindow() {
     const mainWindow = new BrowserWindow({
         width: 800,
-        height: 1000,
+        height: 700,
         resizable: false,
         webPreferences: {
             // preload runs before the main and rendered process and bridge them

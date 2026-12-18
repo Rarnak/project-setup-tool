@@ -33,7 +33,7 @@ export default function S3Setup({ folder, onStatus }: Props) {
     setLogs(`Extracting to ${folder} ...\n`);
     onStatus("running");
     try {
-      const result = await window.electronAPI.extractZip(folder, zipPath);
+      const result = await window.electronAPI.extractS3Zip(folder, zipPath);
       setLogs(
         (prev) => prev + (result.ok ? "\n✓ Done\n" : `\n✗ ${result.error}\n`),
       );

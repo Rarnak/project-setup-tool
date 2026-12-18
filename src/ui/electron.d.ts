@@ -28,6 +28,8 @@ declare global {
       extractZip: (folder: string, zipPath: string) => Promise<IpcResult>;
 
       extractEpaath: (drive: string, zipPath: string) => Promise<IpcResult>;
+      
+      extractS3Zip: (folder: string, zipPath: string) => Promise<IpcResult>;
 
       // electron.d.ts
       onEpaathLog: (cb: (text: string) => void) => () => void;

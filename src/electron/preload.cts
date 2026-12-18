@@ -35,6 +35,8 @@ contextBridge.exposeInMainWorld("electronAPI", {
         ipcRenderer.on("epaath:log", listener);
         return () => ipcRenderer.removeListener("epaath:log", listener);
     },
+    extractS3Zip: (folder: string, zipPath: string) =>
+    ipcRenderer.invoke("s3:extractZip", folder, zipPath),
 
     dockerUp: (folder: string, drive: string) => ipcRenderer.invoke("docker:up", folder, drive),
 
