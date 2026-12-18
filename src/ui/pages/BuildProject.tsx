@@ -101,6 +101,10 @@ export default function BuildProject({ folder, onStatus }: Props) {
       >
         {running ? "Building..." : "Build"}
       </button>
+      <div className="note">
+        <strong>💡 Tip:</strong> If the build fails, try clearing the Docker
+        build cache and building again.
+      </div>
       <div className="logs" ref={logsRef}>
         <pre>{logs || "Logs will appear here."}</pre>
       </div>

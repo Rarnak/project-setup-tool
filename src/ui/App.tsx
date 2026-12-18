@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef, useLayoutEffect } from "react";
 import { steps, type Status } from "./utils/steps";
 import Sidebar from "./components/Sidebar";
 import Timeline from "./components/Timeline";
@@ -33,7 +33,12 @@ export default function App() {
   const isLastStep = step === steps.length - 1;
   const isRunning = statuses.includes("running");
   const Page = pages[step];
+  const workspaceRef = useRef<HTMLElement>(null);
 
+  useLayoutEffect(() => {
+  workspaceRef.current?.scrollTo({ top: 0 });
+}, [step]);
+  
   async function browse() {
     // opens native dialog box, resolves null if cancelled
     const selected = await window.electronAPI.selectFolder();
@@ -86,12 +91,14 @@ export default function App() {
             onNavigate={setStep}
             disabled={isRunning}
           />
-          <section className="workspace">
+          <section className="workspace" ref={workspaceRef}>
             <div className="progress-row">
               <Timeline statuses={statuses} />
               <span>
                 {isFinished
-                  ? allCompleted? "Completed" : "Summary"
+                  ? allCompleted
+                    ? "Completed"
+                    : "Summary"
                   : `Step ${step + 1} of ${steps.length}`}
               </span>
             </div>

@@ -123,7 +123,12 @@ export default function S3Setup({ folder, onStatus }: Props) {
           </button>
         </div>
       )}
-
+      {running && !showUsb && (
+        <div className="note" role="status">
+          <strong>ℹ️ Note:</strong> The download may appear stuck for a while.
+          Please be patient and keep the application open.
+        </div>
+      )}
       <div className="logs" ref={logsRef}>
         <pre>{logs || "Logs will appear here."}</pre>
       </div>
