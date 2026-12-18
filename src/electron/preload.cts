@@ -19,6 +19,9 @@ contextBridge.exposeInMainWorld("electronAPI", {
     getDrives: (): Promise<string[]> =>
         ipcRenderer.invoke("drive:list"),
 
+    extractZip: (folder: string, zipPath: string) =>
+        ipcRenderer.invoke("project:extractZip", folder, zipPath),
+
     selectZip: (): Promise<string | null> =>
         ipcRenderer.invoke("dialog:selectZip"),
 

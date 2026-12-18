@@ -19,6 +19,8 @@ declare global {
 
       selectZip: () => Promise<string | null>;
 
+      extractZip: (folder: string, zipPath: string) => Promise<IpcResult>;
+
       extractEpaath: (drive: string, zipPath: string) => Promise<IpcResult>;
 
       dockerUp: (folder: string, drive: string) => Promise<IpcResult>;

@@ -27,7 +27,9 @@ button {
   background: #252932;
   color: #e9edf3;
   padding: 10px 15px;
-  transition: background .15s,border-color .15s;
+  transition:
+    background 0.15s,
+    border-color 0.15s;
 }
 
 button:hover {
@@ -57,7 +59,7 @@ input::placeholder {
 
 h1 {
   font-size: 25px;
-  letter-spacing: -.6px;
+  letter-spacing: -0.6px;
   margin: 0 0 9px;
   font-weight: 650;
 }
@@ -128,7 +130,7 @@ p {
 }
 
 .home-card {
-  width: min(100%,490px);
+  width: min(100%, 490px);
   padding: 30px 32px;
   border: 1px solid #353a44;
   border-radius: 14px;
@@ -328,7 +330,7 @@ p {
   height: 2px;
   flex: 1;
   background: #505865;
-  transition: background .2s;
+  transition: background 0.2s;
 }
 
 .horizontal-timeline .dot {
@@ -338,7 +340,9 @@ p {
   border: 2px solid #505865;
   background: #15171b;
   border-radius: 50%;
-  transition: background .2s,border-color .2s;
+  transition:
+    background 0.2s,
+    border-color 0.2s;
 }
 
 /* Match the timeline colors to the sidebar status. */
@@ -417,6 +421,11 @@ p {
   gap: 10px;
 }
 
+.usb-form {
+  margin-top: 24px;
+  text-align: left;
+}
+
 .form button {
   white-space: nowrap;
   min-height: 44px;
@@ -444,7 +453,9 @@ p {
   border: 1px solid #353a44;
   border-radius: 7px;
 
-  transition: border-color 0.2s, box-shadow 0.2s;
+  transition:
+    border-color 0.2s,
+    box-shadow 0.2s;
 }
 
 .form input:hover,
@@ -588,7 +599,7 @@ p {
   padding: 0;
   margin: -1px;
   overflow: hidden;
-  clip: rect(0,0,0,0);
+  clip: rect(0, 0, 0, 0);
   white-space: nowrap;
   border: 0;
 }

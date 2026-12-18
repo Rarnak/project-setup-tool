@@ -6,8 +6,9 @@ import { existsSync } from "node:fs";
 import { runPowerShell } from "./services/psRunner.js";
 import { isValidHost, setEnvValue, createFromExample } from "./services/envFile.js";
 import { setComposeDrive } from "./services/composeFile.js";
+import { extractZipFile } from "./services/extractZipFile.js";
 
-type Log = (text: string) => void
+export type Log = (text: string) => void
 
 
 const BACKEND_URL = "https://dev2026.outlines-rnd.com/edutech-nepal/edutech-backend.git"
@@ -15,7 +16,7 @@ const FRONTEND_URL = "https://dev2026.outlines-rnd.com/edutech-nepal/school-webs
 const FRONTEND_BRANCH = "pageRedirectBranch"
 const BACKEND_BRANCH = "sagun_docker"
 // Wraps a value in single quotes for PowerShell (a literal ' is doubled)
-const psQuote = (s: string) => `'${s.replace(/'/g, "''")}'`; // powershell quote
+export const psQuote = (s: string) => `'${s.replace(/'/g, "''")}'`; // powershell quote
 // retry delay for db migrations
 const sleep = (seconds: number) => new Promise<void>((resolve) => setTimeout(resolve, seconds * 1000))
 
@@ -25,6 +26,14 @@ function gitClone(log: Log, url: string, opts: { cwd: string; branch?: string; t
     const target = opts.target ? ` ${psQuote(opts.target)}` : "";   // clones into the target folder
     return runPowerShell(`git clone ${branch}${psQuote(url)}${target}`, log, opts.cwd);
 }
+
+ipcMain.handle("project:extractZip", async (_event, folder: unknown, zipPath: unknown) => {
+
+  if (typeof folder !== "string" || !path.isAbsolute(folder)) {
+    return { ok: false, error: "Select a destination folder first." };
+  }
+  return extractZipFile(zipPath, folder);
+});
 
 ipcMain.handle("setup:run", async (event, folder: unknown) => {
     // every log is pushed to the line that clicked clone button
@@ -171,7 +180,7 @@ ipcMain.handle("dialog:selectZip", async (event) => {
 
     // file selection dialog configuration
     const options: OpenDialogOptions = {
-        title: "Select Zip file for Epaath media",
+        title: "Select a .zip file",
 
         // Allow selecting a single file
         properties: ["openFile"],
@@ -318,7 +327,7 @@ ipcMain.handle("docker:up", async (event, folder: unknown, drive: unknown) => {
 
     // wait for postgresql
     log("\n== WAITING FOR POSTGRESQL DATABASE ==\n");
-    const maxRetries = 10;
+    const maxRetries = 60;
     const retryDelay = 5; // seconds
     let dbReady = false;
     log("[INFO] Waiting for PostgreSQL to become ready...\n");

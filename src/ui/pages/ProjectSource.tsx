@@ -4,6 +4,8 @@ import type { Status } from "../utils/steps";
 type Props = { folder: string; onStatus: (status: Status) => void };
 
 export default function ProjectSource({ folder, onStatus }: Props) {
+  const [showUsb, setShowUsb] = useState(false);
+  const [zipPath, setZipPath] = useState("");
   const [logs, setLogs] = useState("");
   const [running, setRunning] = useState(false);
   const logsRef = useRef<HTMLDivElement>(null);
@@ -20,6 +22,35 @@ export default function ProjectSource({ folder, onStatus }: Props) {
       window.electronAPI.onSetupLog((text) => setLogs((prev) => prev + text)),
     [],
   );
+
+  async function handleBrowseZip() {
+    const selected = await window.electronAPI.selectZip();
+    if (selected) setZipPath(selected); // null = dialog cancelled
+  }
+
+  async function handleExtract() {
+    if (!zipPath || running) return;
+    setRunning(true);
+    setLogs(`Extracting to ${folder} ...\n`);
+    onStatus("running");
+    try {
+      const result = await window.electronAPI.extractZip(folder, zipPath);
+      setLogs(
+        (prev) => prev + (result.ok ? "\n✓ Done\n" : `\n✗ ${result.error}\n`),
+      );
+      onStatus(result.ok ? "completed" : "failed");
+    } catch (error) {
+      setLogs(
+        (prev) =>
+          prev +
+          `✗ ${error instanceof Error ? error.message : String(error)}\n`,
+      );
+      onStatus("failed");
+    } finally {
+      setRunning(false);
+    }
+  }
+
   async function handleClone() {
     setRunning(true);
     setLogs("");
@@ -47,15 +78,49 @@ export default function ProjectSource({ folder, onStatus }: Props) {
       <p>Choose how you want to obtain the project files.</p>
 
       <div className="options">
-        <button className="option" onClick={handleClone} disabled={running}>
+        <button
+          className="option"
+          onClick={() => {
+            setShowUsb(false);
+            handleClone();
+          }}
+          disabled={running}
+        >
           Clone
         </button>
-        {/* No functionality yet, so it's disabled to avoid a dead click */}
-        <button className="option" disabled>
+        <button
+          className={`option ${showUsb ? "selected" : ""}`}
+          onClick={() => setShowUsb(true)}
+          disabled={running}
+        >
           Copy from USB
         </button>
       </div>
-
+      {showUsb && (
+        <div className="form usb-form">
+          <div className="form-group">
+            <label htmlFor="usbzip">ZIP file</label>
+            <div className="field-row">
+              <input
+                id="usbzip"
+                value={zipPath}
+                readOnly
+                placeholder="Select the project .zip"
+              />
+              <button onClick={handleBrowseZip} disabled={running}>
+                Browse
+              </button>
+            </div>
+          </div>
+          <button
+            className="primary"
+            onClick={handleExtract}
+            disabled={running || !zipPath || !folder}
+          >
+            {running ? "Extracting..." : "Extract"}
+          </button>
+        </div>
+      )}
       <div className="logs" ref={logsRef}>
         <pre>{logs || "Logs will appear here."}</pre>
       </div>
