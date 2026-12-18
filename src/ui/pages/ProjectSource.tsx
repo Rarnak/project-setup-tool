@@ -86,7 +86,7 @@ export default function ProjectSource({ folder, onStatus }: Props) {
           }}
           disabled={running}
         >
-          Clone
+          {running? "Cloning" : "Clone"}
         </button>
         <button
           className={`option ${showUsb ? "selected" : ""}`}

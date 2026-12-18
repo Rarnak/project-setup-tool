@@ -29,10 +29,10 @@ function gitClone(log: Log, url: string, opts: { cwd: string; branch?: string; t
 
 ipcMain.handle("project:extractZip", async (_event, folder: unknown, zipPath: unknown) => {
 
-  if (typeof folder !== "string" || !path.isAbsolute(folder)) {
-    return { ok: false, error: "Select a destination folder first." };
-  }
-  return extractZipFile(zipPath, folder);
+    if (typeof folder !== "string" || !path.isAbsolute(folder)) {
+        return { ok: false, error: "Select a destination folder first." };
+    }
+    return extractZipFile(zipPath, folder);
 });
 
 ipcMain.handle("setup:run", async (event, folder: unknown) => {
@@ -201,7 +201,7 @@ ipcMain.handle("dialog:selectZip", async (event) => {
 })
 
 // receive the selected drive and zip file path from ui
-ipcMain.handle("epaath:extract", async (_event, drive: unknown, zipPath: unknown) => {
+ipcMain.handle("epaath:extract", async (event, drive: unknown, zipPath: unknown) => {
     if (typeof drive !== "string" || !/^[A-Z]:\\$/i.test(drive)) {
         return {
             ok: false, error: "Invalid drive selected"
@@ -224,42 +224,12 @@ ipcMain.handle("epaath:extract", async (_event, drive: unknown, zipPath: unknown
     try {
         // accesibility check before extraction
         await fs.access(drive)
-        await fs.access(zipPath)
 
         if (existsSync(destination)) {
             return {
                 ok: false,
                 error: `${destination} already exists`
             }
-        }
-
-        if (process.platform !== "win32") {
-            return { ok: false, error: "Windows OS Required." }
-        }
-        // script for extraction
-        const script = `
-                $ErrorActionPreference = 'Stop'
-
-                Expand-Archive -LiteralPath ${psQuote(zipPath)} -DestinationPath ${psQuote(destination)}
-        
-        `
-        // powershell output
-        let output = ""
-        const result = await runPowerShell(
-            script, (text) => {
-                output += text
-            }
-        )
-
-        if (!result.ok) {
-            return {
-                ok: false,
-                error: output || 'Extraction failed'
-            }
-        }
-        return {
-            ok: true,
-            message: `Successfully extracted to ${destination}`
         }
     } catch (error) {
         return {
@@ -269,6 +239,10 @@ ipcMain.handle("epaath:extract", async (_event, drive: unknown, zipPath: unknown
                 : String(error)
         }
     }
+
+    const log: Log = (text) => event.sender.send("epaath:log", text);
+
+    return extractZipFile(zipPath, destination, log);
 })
 
 ipcMain.handle("docker:up", async (event, folder: unknown, drive: unknown) => {
