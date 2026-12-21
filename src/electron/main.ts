@@ -380,8 +380,12 @@ ipcMain.handle("docker:up", async (event, folder: unknown, drive: unknown) => {
     // empty call back to discard the output
     const info = await runPowerShell("docker info *> $null", () => { }, rootDir)
     if (!info.ok) {
-        log("[ERROR] Docker Desktop is not running or is unavailable.\n");
-        return { ok: false, error: "Docker Desktop is not running or is unavailable." };
+        const message =
+            "Docker is unavailable. Please start Docker Desktop and try again.\n" +
+            "If not installed, download Docker Desktop from:\n" +
+            "https://www.docker.com/products/docker-desktop/";
+        log(`[ERROR] ${message}\n`);
+        return { ok: false, error: message };
     }
     log("[SUCCESS] Docker is running.\n");
 
@@ -520,13 +524,13 @@ ipcMain.handle("docker:status", async (_event, folder: unknown) => {
         `Host IP      : ${hostIp}`,
         `Frontend     : ${frontendDir}`,
         "",
-        "Useful Docker commands:",
-        "  docker compose ps",
-        "  docker compose logs -f",
-        "  docker compose logs -f app",
-        "  docker compose exec app bash",
-        "  docker compose restart",
-        "  docker compose down",
+        // "Useful Docker commands:",
+        // "  docker compose ps",
+        // "  docker compose logs -f",
+        // "  docker compose logs -f app",
+        // "  docker compose exec app bash",
+        // "  docker compose restart",
+        // "  docker compose down",
     ].join("\n");
 
     return { ok: true, message };
@@ -579,6 +583,6 @@ if (!gotTheLock) {
         showWindow()
     })
     app.on("before-quit", () => { isQuitting = true; });
-    
+
     app.whenReady().then(() => { createWindow(); createTray(); })
 }
