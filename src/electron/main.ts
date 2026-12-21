@@ -37,7 +37,7 @@ function createTray() {
     const contextMenu = Menu.buildFromTemplate([
         { label: "Open", click: () => showWindow() },
         { type: "separator" },
-        { label: "Quit", click: () => { app.quit()} },
+        { label: "Quit", click: () => { app.quit() } },
     ])
     tray.setContextMenu(contextMenu)
     tray.on("click", showWindow); // left-click restores the window
@@ -45,7 +45,7 @@ function createTray() {
 function showWindow() {
     if (!mainWindow || mainWindow.isDestroyed()) return
 
-    if(mainWindow.isMinimized()){
+    if (mainWindow.isMinimized()) {
         mainWindow.restore()
     }
     mainWindow?.show()
@@ -571,5 +571,14 @@ function createWindow() {
     })
 }
 
-app.on("before-quit", () => { isQuitting = true; });
-app.whenReady().then(() => { createWindow(); createTray(); })
+const gotTheLock = app.requestSingleInstanceLock()
+if (!gotTheLock) {
+    app.quit()
+} else {
+    app.on("second-instance", () => {
+        showWindow()
+    })
+    app.on("before-quit", () => { isQuitting = true; });
+    
+    app.whenReady().then(() => { createWindow(); createTray(); })
+}
