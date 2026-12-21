@@ -7,6 +7,7 @@ import { runPowerShell } from "./services/psRunner.js";
 import { isValidHost, setEnvValue, createFromExample } from "./services/envFile.js";
 import { setComposeDrive } from "./services/composeFile.js";
 import { getLocalIPs } from "./services/network.js";
+import { runSevenZip } from "./services/sevenZip.js";
 
 export type Log = (text: string) => void
 
@@ -47,10 +48,17 @@ export async function extractZipFile(zipPath: unknown, destDir: string, log?: Lo
     }
 
     let output = "";
-    const result = await runPowerShell(
-        `& "$env:SystemRoot/System32/tar.exe" -xvf ${psQuote(zipPath)} -C ${psQuote(destDir)}`,
+    const result = await runSevenZip(
+        [
+            "x", zipPath,          // x = extract with full paths
+            `-o${destDir}`,        // output folder
+            "-y",                  // answer "yes" to prompts
+            "-aoa",                // overwrite existing files without asking
+            "-bb1",                // print each file name as it is extracted
+            "-bsp0",               // no percentage spam; use -bsp1 if you want it
+        ],
         (text) => {
-            output += text; // in order to return the message even in failure
+            output += text;
             log?.(text);
         },
     );
@@ -309,7 +317,7 @@ ipcMain.handle("s3:extractZip", async (event, folder: unknown, zipPath: unknown)
     const driveRoot = path.parse(folder).root;
 
     const log: Log = (text) => event.sender.send("s3:log", text);
-    return extractZipFile(zipPath, path.join(driveRoot,"edutech-media"), log);
+    return extractZipFile(zipPath, path.join(driveRoot, "edutech-media"), log);
 });
 
 ipcMain.handle("docker:up", async (event, folder: unknown, drive: unknown) => {
