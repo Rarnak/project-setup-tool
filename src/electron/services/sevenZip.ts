@@ -3,8 +3,8 @@ import path from "node:path"
 import { spawn } from "node:child_process"
 
 export const SEVEN_ZIP = app.isPackaged
-    ? path.join(process.resourcesPath, "7zip", "7zip.exe")
-    : path.join(app.getAppPath(), "resources", "7zip", "7zip.exe")
+    ? path.join(process.resourcesPath, "7zip", "7za.exe")
+    : path.join(app.getAppPath(), "resources", "7zip", "7za.exe")
 
 export function runSevenZip(args: string[], onOutput: (text: string) => void): Promise<{ ok: boolean; code: number | null }> {
     return new Promise((resolve) => {

@@ -288,12 +288,12 @@ ipcMain.handle("epaath:extract", async (event, drive: unknown, zipPath: unknown)
         // accesibility check before extraction
         await fs.access(drive)
 
-        if (existsSync(destination)) {
-            return {
-                ok: false,
-                error: `${destination} already exists`
-            }
-        }
+        // if (existsSync(destination)) {
+        //     return {
+        //         ok: false,
+        //         error: `${destination} already exists`
+        //     }
+        // }
     } catch (error) {
         return {
             ok: false,
