@@ -1,5 +1,5 @@
 {
-  "name": "Edutech-Learn-Setup",
+  "name": "edutech-learn-setup",
   "private": true,
   "description": "Desktop application for Edutech project steup",
   "author": "Rarnak Pariyar",
@@ -74,5 +74,15 @@
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true
     }
-  }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Rarnak/project-setup-tool.git"
+  },
+  "keywords": [],
+  "license": "ISC",
+  "bugs": {
+    "url": "https://github.com/Rarnak/project-setup-tool/issues"
+  },
+  "homepage": "https://github.com/Rarnak/project-setup-tool#readme"
 }

@@ -235,7 +235,20 @@ ipcMain.handle("env:setHostIp", async (_event, folder: unknown, hostIp: unknown)
             const source = path.join(dir, ".env.docker.example")
             const target = path.join(dir, ".env")
 
-            await createFromExample(source, target)
+            if (!existsSync(dir)) {
+                return { ok: false, error: `Folder not found: ${dir}` }
+            }
+
+            if (!existsSync(target)) {
+                if (!existsSync(source)) {
+                    return {
+                        ok: false,
+                        error: `Neither .env nor .env.docker.example found in ${dir}. Check that the project was extracted/cloned correctly.`
+                    }
+                }
+                await createFromExample(source, target)
+            }
+
             await setEnvValue(target, "HOST_IP", hostIp.trim())
         }
         return {
