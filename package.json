@@ -45,6 +45,12 @@
     "directories": {
       "output": "release"
     },
+    "extraResources": [
+      {
+        "from": "resources/7zip",
+        "to": "7zip"
+      }
+    ],
     "files": [
       "dist-electron/**/*",
       "dist-react/**/*",
