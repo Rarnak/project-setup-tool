@@ -1,4 +1,4 @@
-import { useEffect, useState} from "react";
+import { useEffect, useState } from "react";
 import type { Status } from "../utils/steps";
 import LogPanel from "../components/LogPanel";
 
@@ -120,8 +120,7 @@ export default function S3Setup({ folder, onStatus }: Props) {
       )}
       {running && !showUsb && (
         <div className="note" role="status">
-          <strong>ℹ️ Note:</strong> The download may appear stuck for a while.
-          Please be patient and keep the application open.
+          The download may appear stuck. Please keep the app open.
         </div>
       )}
       <LogPanel logs={logs} />
