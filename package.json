@@ -5,13 +5,15 @@
   "type": "module",
   "main": "dist-electron/main.js",
   "scripts": {
-    "dev" : "npm run build:react && npm run build:electron && npm run dev:electron",
+    "dev": "npm run build:react && npm run build:electron && npm run dev:electron",
     "dev:react": "vite",
-    "dev:electron" : "electron .",
+    "dev:electron": "electron .",
     "build:react": "tsc -b && vite build",
-    "build:electron" : "tsc --project src/electron/tsconfig.json",
+    "build:electron": "tsc --project src/electron/tsconfig.json",
+    "build": "npm run build:react && npm run build:electron",
+    "dist": "npm run build && electron-builder --win --x64",
     "lint": "eslint .",
-    "preview": "vite previegw"
+    "preview": "vite preview"
   },
   "dependencies": {
     "react": "^19.3.1",
@@ -27,6 +29,7 @@
     "@vitejs/devtools-vite": "^0.8.3",
     "@vitejs/plugin-react": "^6.3.0",
     "electron": "^45.6.1",
+    "electron-builder": "^26.18.0",
     "eslint": "^10.15.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
@@ -34,5 +37,26 @@
     "typescript": "~6.0.3",
     "typescript-eslint": "^8.73.0",
     "vite": "^8.4.0"
+  },
+  "build": {
+    "appId": "com.edutech.projectsetuptool",
+    "productName": "Project Setup Tool",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist-electron/**/*",
+      "dist-react/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true
+    }
   }
 }
