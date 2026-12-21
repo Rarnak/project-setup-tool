@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, type OpenDialogOptions } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, type OpenDialogOptions, Tray, Menu, nativeImage } from "electron";
 import path from "node:path";
 import fs from "node:fs/promises" // promise based version of nodes file system module
 // import { execFile } from "node:child_process"; // required for executing shell commands
@@ -20,6 +20,38 @@ const BACKEND_BRANCH = "sagun_docker"
 export const psQuote = (s: string) => `'${s.replace(/'/g, "''")}'`; // powershell quote
 // retry delay for db migrations
 const sleep = (seconds: number) => new Promise<void>((resolve) => setTimeout(resolve, seconds * 1000))
+
+let mainWindow: BrowserWindow | null = null
+let tray: Tray | null = null
+let isQuitting = false
+
+
+function createTray() {
+    // The icon must be a real file on disk. Use a .ico on Windows
+    const iconPath = app.isPackaged
+        ? path.join(process.resourcesPath, "tray.ico")
+        : path.join(app.getAppPath(), "build", "icon.ico")
+
+    tray = new Tray(nativeImage.createFromPath(iconPath))
+    tray.setToolTip("Project Setup Tool")
+    const contextMenu = Menu.buildFromTemplate([
+        { label: "Open", click: () => showWindow() },
+        { type: "separator" },
+        { label: "Quit", click: () => { app.quit()} },
+    ])
+    tray.setContextMenu(contextMenu)
+    tray.on("click", showWindow); // left-click restores the window
+}
+function showWindow() {
+    if (!mainWindow || mainWindow.isDestroyed()) return
+
+    if(mainWindow.isMinimized()){
+        mainWindow.restore()
+    }
+    mainWindow?.show()
+    mainWindow?.focus()
+}
+
 
 export async function extractZipFile(zipPath: unknown, destDir: string, log?: Log): Promise<IpcResult> {
     if (typeof zipPath !== "string" || !path.isAbsolute(zipPath) || path.extname(zipPath).toLowerCase() !== ".zip") {
@@ -501,7 +533,7 @@ ipcMain.handle("docker:status", async (_event, folder: unknown) => {
 })
 
 function createWindow() {
-    const mainWindow = new BrowserWindow({
+    mainWindow = new BrowserWindow({
         width: 800,
         height: 700,
         resizable: false,
@@ -511,6 +543,17 @@ function createWindow() {
         },
     })
     mainWindow.loadFile(path.join(app.getAppPath(), "dist-react", "index.html"))
+
+    mainWindow.on("minimize", () => {
+        mainWindow?.hide()
+    })
+
+    mainWindow.on("close", (e) => {
+        if (!isQuitting) {    // the X button: hide instead of closing
+            e.preventDefault();
+            mainWindow?.hide();
+        }
+    });
 
     // IPC Folder Picker
     ipcMain.handle("dialog:selectFolder", async (event) => {
@@ -528,4 +571,5 @@ function createWindow() {
     })
 }
 
-app.on("ready", createWindow)
+app.on("before-quit", () => { isQuitting = true; });
+app.whenReady().then(() => { createWindow(); createTray(); })
