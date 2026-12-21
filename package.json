@@ -41,7 +41,7 @@
   },
   "build": {
     "appId": "com.edutech.projectsetuptool",
-    "productName": "Project Setup Tool",
+    "productName": "Edutech-Learn-Setup",
     "directories": {
       "output": "release"
     },
