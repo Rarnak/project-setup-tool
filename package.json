@@ -1,5 +1,5 @@
 {
-  "name": "project-setup-tool",
+  "name": "Edutech-Learn-Setup",
   "private": true,
   "description": "Desktop application for Edutech project steup",
   "author": "Rarnak Pariyar",
@@ -65,7 +65,8 @@
       "icon": "build/icon.ico"
     },
     "portable": {
-      "artifactName": "ProjectSetupTool-${version}.exe"
+      "artifactName": "ProjectSetupTool-${version}.exe",
+      "unpackDirName": true
     },
     "nsis": {
       "oneClick": false,
