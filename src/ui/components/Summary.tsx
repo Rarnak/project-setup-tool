@@ -61,7 +61,7 @@ export default function Summary({ folder, allCompleted, statuses }: Props) {
         {loading ? "Loading..." : "Setup summary"}
       </button>
       {allCompleted && (
-        <button className="primary" onClick={handleOpenWebsite} disabled={open}>
+        <button onClick={handleOpenWebsite} disabled={open}>
           {open? "Opening" : "Go to Website"}
         </button>
       )}
