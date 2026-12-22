@@ -97,7 +97,7 @@ export default function BuildProject({ folder, onStatus }: Props) {
         {running ? "Building..." : "Build"}
       </button>
       <div className="note">
-        The download may appear stuck. Please keep the app open.
+        If Build fails,make sure to clear the cache and remove the containers and try again.
       </div>
       <LogPanel logs={logs} />
     </>
