@@ -224,26 +224,39 @@ ipcMain.handle("env:setHostIp", async (_event, folder: unknown, hostIp: unknown)
         return { ok: false, error: "Enter a valid IPv4 adress or host name" }
     }
     const backendDir = path.join(folder, "edutech", "edutech-backend")
-    const envDirs = [
-        backendDir,
-        path.join(backendDir, "react-app", "content-writer")
+    const envFiles = [
+        {
+            dir: backendDir,
+            source: ".env.docker.example",
+            target: ".env"
+        },
+        {
+            dir: path.join(backendDir, "react-app", "content-writer"),
+            source: ".env.docker.example",
+            target: ".env"
+        },
+        {
+            dir: path.join(backendDir, "school-website", "edutech-website"),
+            source: "env.local.sample",
+            target: ".env.local"
+        }
     ]
 
     try {
 
-        for (const dir of envDirs) {
-            const source = path.join(dir, ".env.docker.example")
-            const target = path.join(dir, ".env")
+        for (const file of envFiles) {
+            const source = path.join(file.dir, file.source)
+            const target = path.join(file.dir, file.target)
 
-            if (!existsSync(dir)) {
-                return { ok: false, error: `Folder not found: ${dir}` }
+            if (!existsSync(file.dir)) {
+                return { ok: false, error: `Folder not found: ${file.dir}` }
             }
 
             if (!existsSync(target)) {
                 if (!existsSync(source)) {
                     return {
                         ok: false,
-                        error: `Neither .env nor .env.docker.example found in ${dir}. Check that the project was extracted/cloned correctly.`
+                        error: `Neither .env nor .env.docker.example found in ${file.dir}. Check that the project was extracted/cloned correctly.`
                     }
                 }
                 await createFromExample(source, target)
