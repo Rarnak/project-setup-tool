@@ -340,8 +340,7 @@ ipcMain.handle("epaath:extract", async (event, drive: unknown, zipPath: unknown)
             error: "Invalid zip file path"
         }
     }
-
-    const destination = path.join(drive, "epaath")
+    
     try {
         // accesibility check before extraction
         await fs.access(drive)
@@ -363,7 +362,7 @@ ipcMain.handle("epaath:extract", async (event, drive: unknown, zipPath: unknown)
 
     const log: Log = (text) => event.sender.send("epaath:log", text);
 
-    return extractZipFile(zipPath, destination, log);
+    return extractZipFile(zipPath, drive, log);
 })
 
 ipcMain.handle("s3:extractZip", async (event, folder: unknown, zipPath: unknown) => {
