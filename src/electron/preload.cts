@@ -15,7 +15,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
     },
 
     getLocalIPs: () => ipcRenderer.invoke("env:getLocalIPs"),
-    
+
     setHostIp: (folder: string, hostIp: string) => ipcRenderer.invoke("env:setHostIp", folder, hostIp),
 
     getDrives: (): Promise<string[]> =>
@@ -36,7 +36,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
         return () => ipcRenderer.removeListener("epaath:log", listener);
     },
     extractS3Zip: (folder: string, zipPath: string) =>
-    ipcRenderer.invoke("s3:extractZip", folder, zipPath),
+        ipcRenderer.invoke("s3:extractZip", folder, zipPath),
 
     dockerUp: (folder: string, drive: string) => ipcRenderer.invoke("docker:up", folder, drive),
 
@@ -54,5 +54,7 @@ contextBridge.exposeInMainWorld("electronAPI", {
         return () => ipcRenderer.removeListener("s3:log", listener);
     },
 
-    dockerStatus: (folder: string) => ipcRenderer.invoke("docker:status", folder)
+    dockerStatus: (folder: string) => ipcRenderer.invoke("docker:status", folder),
+
+    openWebsite: (folder: string) => ipcRenderer.invoke("website:open", folder),
 })

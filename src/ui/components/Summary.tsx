@@ -15,6 +15,7 @@ const label = (s: Status) =>
   s === "completed" ? "Completed" : "Not completed";
 
 export default function Summary({ folder, allCompleted, statuses }: Props) {
+  const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
 
@@ -27,6 +28,22 @@ export default function Summary({ folder, allCompleted, statuses }: Props) {
       setStatus(`✗ ${error instanceof Error ? error.message : String(error)}`);
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleOpenWebsite() {
+    setOpen(true);
+
+    try {
+      const result = await window.electronAPI.openWebsite(folder);
+
+      if (!result.ok) {
+        setStatus(`✘ ${result.error}`);
+      }
+    } catch (error) {
+      setStatus(`✘ ${error instanceof Error ? error.message : String(error)}`);
+    } finally {
+      setOpen(false);
     }
   }
 
@@ -43,6 +60,11 @@ export default function Summary({ folder, allCompleted, statuses }: Props) {
       <button onClick={handleShowSummary} disabled={loading}>
         {loading ? "Loading..." : "Setup summary"}
       </button>
+      {allCompleted && (
+        <button className="primary" onClick={handleOpenWebsite} disabled={open}>
+          {open? "Opening" : "Go to Website"}
+        </button>
+      )}
       {status !== null && (
         <LogPanel
           logs={`${status}\n\nMigrations   : ${label(statuses[BUILD_STEP])}\nData Sync    : ${label(statuses[S3_STEP])}`}

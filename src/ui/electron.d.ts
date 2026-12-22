@@ -28,7 +28,7 @@ declare global {
       extractZip: (folder: string, zipPath: string) => Promise<IpcResult>;
 
       extractEpaath: (drive: string, zipPath: string) => Promise<IpcResult>;
-      
+
       extractS3Zip: (folder: string, zipPath: string) => Promise<IpcResult>;
 
       // electron.d.ts
@@ -43,6 +43,8 @@ declare global {
       onS3Log: (cb: (text: string) => void) => () => void;
 
       dockerStatus: (folder: string) => Promise<IpcResult>;
+
+      openWebsite: (folder: string) => Promise<IpcResult>;
     };
   }
 }

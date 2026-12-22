@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, type OpenDialogOptions, Tray, Menu, nativeImage } from "electron";
+import { app, BrowserWindow, dialog, ipcMain, type OpenDialogOptions, Tray, Menu, nativeImage, shell } from "electron";
 import path from "node:path";
 import fs from "node:fs/promises" // promise based version of nodes file system module
 // import { execFile } from "node:child_process"; // required for executing shell commands
@@ -560,6 +560,33 @@ ipcMain.handle("docker:status", async (_event, folder: unknown) => {
     ].join("\n");
 
     return { ok: true, message };
+})
+
+ipcMain.handle("website:open", async (_event, folder: unknown) => {
+    if (typeof folder !== "string" || !path.isAbsolute(folder)) {
+        return { ok: false, error: "Invalid project folder." }
+    }
+    const envPath = path.join(folder, "edutech", "edutech-backend", ".env")
+
+    try {
+        const env = await fs.readFile(envPath, "utf8")
+        const hostIp = env.match(/^HOST_IP=(.*)$/m)?.[1].trim()
+
+        if (!hostIp || !isValidHost(hostIp)) {
+            return { ok: false, error: "Invalid or missing HOST_IP." }
+        }
+
+        const url = `http://${hostIp}:3000`
+
+        await shell.openExternal(url)
+
+        return { ok: true, message: `Opened ${url}` }
+    } catch (err) {
+        return {
+            ok: false,
+            error: err instanceof Error ? err.message : String(err)
+        }
+    }
 })
 
 function createWindow() {
