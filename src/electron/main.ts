@@ -588,6 +588,7 @@ function createWindow() {
     // IPC Folder Picker
     ipcMain.handle("dialog:selectFolder", async (event) => {
         const win = BrowserWindow.fromWebContents(event.sender)
+        Menu.setApplicationMenu(null)
         const options: OpenDialogOptions = {
             properties: ["createDirectory", "openDirectory"]
             // specify the dialog to pick directories and not files
