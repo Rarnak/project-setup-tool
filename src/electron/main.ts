@@ -84,6 +84,7 @@ export async function extractZipFile(zipPath: unknown, destDir: string, log?: Lo
         [
             "x", zipPath,          // x = extract with full paths
             `-o${destDir}`,        // output folder
+            "-spe",                // eliminate duplicate root folder
             "-y",                  // answer "yes" to prompts
             "-aoa",                // overwrite existing files without asking
             "-bb1",                // print each file name as it is extracted
@@ -340,7 +341,7 @@ ipcMain.handle("epaath:extract", async (event, drive: unknown, zipPath: unknown)
             error: "Invalid zip file path"
         }
     }
-    
+
     try {
         // accesibility check before extraction
         await fs.access(drive)
@@ -362,7 +363,9 @@ ipcMain.handle("epaath:extract", async (event, drive: unknown, zipPath: unknown)
 
     const log: Log = (text) => event.sender.send("epaath:log", text);
 
-    return extractZipFile(zipPath, drive, log);
+    const destination = path.join(drive, "epaath")
+
+    return extractZipFile(zipPath, destination, log);
 })
 
 ipcMain.handle("s3:extractZip", async (event, folder: unknown, zipPath: unknown) => {
@@ -374,7 +377,9 @@ ipcMain.handle("s3:extractZip", async (event, folder: unknown, zipPath: unknown)
     const driveRoot = path.parse(folder).root;
 
     const log: Log = (text) => event.sender.send("s3:log", text);
-    return extractZipFile(zipPath, driveRoot, log);
+
+    const destination = path.join(driveRoot, "edutech-media")
+    return extractZipFile(zipPath, destination, log);
 });
 
 ipcMain.handle("docker:up", async (event, folder: unknown, drive: unknown) => {
