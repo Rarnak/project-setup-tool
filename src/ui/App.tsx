@@ -1,4 +1,4 @@
-import { useState, useRef, useLayoutEffect } from "react";
+import { useCallback, useState, useRef, useLayoutEffect } from "react";
 import { steps, type Status } from "./utils/steps";
 import Sidebar from "./components/Sidebar";
 import Timeline from "./components/Timeline";
@@ -36,9 +36,22 @@ export default function App() {
   const workspaceRef = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
-  workspaceRef.current?.scrollTo({ top: 0 });
-}, [step]);
-  
+    workspaceRef.current?.scrollTo({ top: 0 });
+  }, [step]);
+
+  const scrollToBottom = useCallback(() => {
+    const workspace = workspaceRef.current;
+
+    workspace?.scrollTo({
+      top: workspace.scrollHeight,
+      behavior: "smooth",
+    });
+  }, []);
+
+  useLayoutEffect(() => {
+    if (isRunning) scrollToBottom();
+  }, [isRunning, scrollToBottom]);
+
   async function browse() {
     // opens native dialog box, resolves null if cancelled
     const selected = await window.electronAPI.selectFolder();
@@ -108,6 +121,7 @@ export default function App() {
                   folder={folder}
                   allCompleted={allCompleted}
                   statuses={statuses}
+                  onScrollToBottom={scrollToBottom}
                 />
               ) : (
                 <Page

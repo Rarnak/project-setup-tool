@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { Status } from "../utils/steps";
 import LogPanel from "./LogPanel";
 
@@ -6,6 +6,7 @@ type Props = {
   folder: string;
   allCompleted: boolean;
   statuses: Status[];
+  onScrollToBottom: () => void;
 };
 
 const BUILD_STEP = 3;
@@ -14,10 +15,21 @@ const S3_STEP = 4;
 const label = (s: Status) =>
   s === "completed" ? "Completed" : "Not completed";
 
-export default function Summary({ folder, allCompleted, statuses }: Props) {
+export default function Summary({
+  folder,
+  allCompleted,
+  statuses,
+  onScrollToBottom,
+}: Props) {
   const [open, setOpen] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (!loading && status !== null) {
+      onScrollToBottom();
+    }
+  }, [loading, status, onScrollToBottom]);
 
   async function handleShowSummary() {
     setLoading(true);
