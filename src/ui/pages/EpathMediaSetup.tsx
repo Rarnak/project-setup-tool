@@ -4,12 +4,17 @@ import LogPanel from "../components/LogPanel";
 
 type Props = {
   folder: string;
+  drive: string;
+  onDriveChange: (drive: string) => void;
   onStatus: (status: Status) => void;
 };
 
-export default function EpaathMediaSetup({ onStatus }: Props) {
+export default function EpaathMediaSetup({
+  drive,
+  onDriveChange,
+  onStatus,
+}: Props) {
   const [drives, setDrives] = useState<string[]>([]);
-  const [drive, setDrive] = useState("");
   const [zipPath, setZipPath] = useState("");
   const [running, setRunning] = useState(false);
   const [logs, setLogs] = useState("");
@@ -96,7 +101,7 @@ export default function EpaathMediaSetup({ onStatus }: Props) {
             disabled={running}
             onChange={(e) => {
               // Save the newly selected drive
-              setDrive(e.target.value);
+              onDriveChange(e.target.value);
 
               // Remove previous extraction messages
               setLogs("");

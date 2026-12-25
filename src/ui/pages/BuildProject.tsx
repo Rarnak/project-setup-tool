@@ -2,31 +2,15 @@ import { useEffect, useState } from "react";
 import type { Status } from "../utils/steps";
 import LogPanel from "../components/LogPanel";
 
-type Props = { folder: string; onStatus: (status: Status) => void };
+type Props = {
+  folder: string;
+  drive: string;
+  onStatus: (status: Status) => void;
+};
 
-export default function BuildProject({ folder, onStatus }: Props) {
-  const [drives, setDrives] = useState<string[]>([]);
-  const [drive, setDrive] = useState("");
+export default function BuildProject({ folder, drive, onStatus }: Props) {
   const [logs, setLogs] = useState("");
   const [running, setRunning] = useState(false);
-
-  // fetch available drives when the component is mounted
-  useEffect(() => {
-    async function loadDrives() {
-      try {
-        const availableDrives = await window.electronAPI.getDrives();
-        setDrives(availableDrives);
-
-        if (availableDrives.length === 0) {
-          setLogs("No available drives found.");
-        }
-      } catch (error) {
-        setLogs(error instanceof Error ? error.message : String(error));
-      }
-    }
-
-    loadDrives();
-  }, []);
 
   useEffect(
     () =>
@@ -64,40 +48,25 @@ export default function BuildProject({ folder, onStatus }: Props) {
     <>
       <h1>Build Project</h1>
       <p>Build and start the Docker containers.</p>
-      <div className="form">
-        {/* Drive selection dropdown */}
-        <label htmlFor="drive">Select Drive</label>
-        <div className="field-row">
-          <select
-            id="drive"
-            value={drive}
-            disabled={running}
-            onChange={(e) => {
-              setDrive(e.target.value);
-
-              setLogs("");
-
-              onStatus("pending");
-            }}
-          >
-            <option value="">Select a drive</option>
-            {drives.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
+      <p>
+        {drive ? (
+          <>
+            Using drive: <strong>{drive}</strong>
+          </>
+        ) : (
+          "Select a drive in Epaath Media Setup first."
+        )}
+      </p>
       <button
         className="primary start"
         onClick={handleBuild}
-        disabled={running}
+        disabled={running || !drive}
       >
         {running ? "Building..." : "Build"}
       </button>
       <div className="note">
-        If Build fails,make sure to clear the cache and remove the containers and try again.
+        If Build fails,make sure to clear the cache and remove the containers
+        and try again.
       </div>
       <LogPanel logs={logs} />
     </>

@@ -16,6 +16,8 @@ import Summary from "./components/Summary";
 // pages receive the folder (path)
 const pages: ComponentType<{
   folder: string;
+  drive: string;
+  onDriveChange: (drive: string) => void;
   onStatus: (status: Status) => void;
 }>[] = [ProjectSource, EnvSetup, EpaathMediaSetup, BuildProject, S3Setup];
 const initialStatuses = (): Status[] => steps.map(() => "pending");
@@ -23,6 +25,7 @@ const initialStatuses = (): Status[] => steps.map(() => "pending");
 export default function App() {
   const [step, setStep] = useState(-1);
   const [folder, setFolder] = useState("");
+  const [drive, setDrive] = useState("");
   const [statuses, setStatuses] = useState(initialStatuses);
   const canContinue =
     statuses[step] === "completed" || statuses[step] === "failed";
@@ -36,9 +39,9 @@ export default function App() {
   const workspaceRef = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
-  workspaceRef.current?.scrollTo({ top: 0 });
-}, [step]);
-  
+    workspaceRef.current?.scrollTo({ top: 0 });
+  }, [step]);
+
   async function browse() {
     // opens native dialog box, resolves null if cancelled
     const selected = await window.electronAPI.selectFolder();
@@ -55,9 +58,16 @@ export default function App() {
     setStatuses((prev) => prev.map((s, i) => (i === index ? status : s)));
   }
 
+  function changeDrive(value: string) {
+    setDrive(value);
+
+    setStatusAt(pages.indexOf(BuildProject), "pending");
+  }
+
   function reset() {
     setStep(-1);
     setFolder("");
+    setDrive("")
     setStatuses(initialStatuses());
   }
 
@@ -79,6 +89,7 @@ export default function App() {
           onStart={() => {
             setStatuses(initialStatuses());
             setStep(0);
+            setDrive("")
           }}
           onBrowse={browse}
           icon={icon}
@@ -112,6 +123,8 @@ export default function App() {
               ) : (
                 <Page
                   folder={folder}
+                  drive={drive}
+                  onDriveChange={changeDrive}
                   onStatus={(status) => setStatusAt(step, status)}
                 />
               )}
