@@ -48,15 +48,15 @@ export default function BuildProject({ folder, drive, onStatus }: Props) {
     <>
       <h1>Build Project</h1>
       <p>Build and start the Docker containers.</p>
-      <p>
-        {drive ? (
-          <>
-            Using drive: <strong>{drive}</strong>
-          </>
-        ) : (
-          "Select a drive in Epaath Media Setup first."
-        )}
-      </p>
+      {!drive && (
+        <div className="drive-warning">
+          <span className="warning-icon">⚠</span>
+          <span>
+            Please select a drive in <strong>Epaath Media Setup</strong> before
+            building the project.
+          </span>
+        </div>
+      )}
       <button
         className="primary start"
         onClick={handleBuild}
