@@ -62,14 +62,16 @@ export default function Summary({ folder, allCompleted, statuses }: Props) {
       </button>
       {allCompleted && (
         <button onClick={handleOpenWebsite} disabled={open}>
-          {open? "Opening" : "Go to Website"}
+          {open ? "Opening" : "Go to Website"}
         </button>
       )}
-      {status !== null && (
-        <LogPanel
-          logs={`${status}\n\nMigrations   : ${label(statuses[BUILD_STEP])}\nData Sync    : ${label(statuses[S3_STEP])}`}
-        />
-      )}
+      {loading ||
+        (status !== null && (
+          <LogPanel
+            logs={`${status}\n\nMigrations   : ${label(statuses[BUILD_STEP])}\nData Sync    : ${label(statuses[S3_STEP])}`}
+            running={loading}
+          />
+        ))}
     </div>
   );
 }

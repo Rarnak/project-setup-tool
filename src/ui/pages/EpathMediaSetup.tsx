@@ -151,7 +151,7 @@ export default function EpaathMediaSetup({ onStatus }: Props) {
         </button>
       </div>
 
-      <LogPanel logs={logs} />
+      <LogPanel logs={logs} running={running} />
     </>
   );
 }

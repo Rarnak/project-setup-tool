@@ -35,5 +35,4 @@ export function runPowerShell(
         child.on("error", (err) => { onOutput(`${err.message}\n`); resolve({ ok: false, code: null }); });
         child.on("close", (code) => resolve({ ok: code === 0, code }));
     })
-
 }
