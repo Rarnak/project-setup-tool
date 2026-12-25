@@ -26,6 +26,8 @@ export default function App() {
   const [statuses, setStatuses] = useState(initialStatuses);
   const canContinue =
     statuses[step] === "completed" || statuses[step] === "failed";
+  const workspaceRef = useRef<HTMLElement>(null);
+  const continueRef = useRef<HTMLButtonElement>(null);
 
   const isHome = step === -1;
   const isFinished = step === steps.length;
@@ -33,12 +35,20 @@ export default function App() {
   const isLastStep = step === steps.length - 1;
   const isRunning = statuses.includes("running");
   const Page = pages[step];
-  const workspaceRef = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
-  workspaceRef.current?.scrollTo({ top: 0 });
-}, [step]);
-  
+    workspaceRef.current?.scrollTo({ top: 0 });
+  }, [step]);
+
+  useLayoutEffect(() => {
+    if (isRunning) {
+      continueRef.current?.scrollIntoView({
+        behavior: "smooth",
+        block: "end",
+      });
+    }
+  }, [isRunning]);
+
   async function browse() {
     // opens native dialog box, resolves null if cancelled
     const selected = await window.electronAPI.selectFolder();
@@ -134,6 +144,7 @@ export default function App() {
                 </button>
               ) : (
                 <button
+                  ref={continueRef}
                   className="primary"
                   onClick={advance}
                   disabled={!canContinue}
