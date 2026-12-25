@@ -263,6 +263,13 @@ ipcMain.handle("env:setHostIp", async (_event, folder: unknown, hostIp: unknown)
                 await createFromExample(source, target)
             }
 
+            if (!(await fs.stat(target)).isFile()) {
+                return {
+                    ok: false,
+                    error: `Expected a file but found a directory: ${target}`
+                }
+            }
+
             await setEnvValue(target, "HOST_IP", hostIp.trim())
         }
         return {
