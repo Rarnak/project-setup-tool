@@ -97,10 +97,9 @@ export default function BuildProject({ folder, onStatus }: Props) {
         {running ? "Building..." : "Build"}
       </button>
       <div className="note">
-        If Build fails,make sure to clear the cache and remove the containers
-        and try again.
+        If Build fails,make sure to clear the cache and remove the containers and try again.
       </div>
-      <LogPanel logs={logs} running={running} />
+      <LogPanel logs={logs} />
     </>
   );
 }

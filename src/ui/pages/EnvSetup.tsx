@@ -121,7 +121,7 @@ export default function EnvSetup({ folder, onStatus }: Props) {
           </select>
         )}
       </div>
-      <LogPanel logs={logs} running={running} />
+      <LogPanel logs={logs} />
     </>
   );
 }

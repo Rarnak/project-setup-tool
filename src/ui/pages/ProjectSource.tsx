@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState} from "react";
 import type { Status } from "../utils/steps";
 import LogPanel from "../components/LogPanel";
 
@@ -79,7 +79,7 @@ export default function ProjectSource({ folder, onStatus }: Props) {
           }}
           disabled={running}
         >
-          {running ? "Cloning" : "Clone"}
+          {running? "Cloning" : "Clone"}
         </button>
         <button
           className={`option ${showUsb ? "selected" : ""}`}
@@ -114,7 +114,7 @@ export default function ProjectSource({ folder, onStatus }: Props) {
           </button>
         </div>
       )}
-      <LogPanel logs={logs} running={running} />
+      <LogPanel logs={logs} />
     </>
   );
 }

@@ -123,7 +123,7 @@ export default function S3Setup({ folder, onStatus }: Props) {
           The download may appear stuck. Please keep the app open.
         </div>
       )}
-      <LogPanel logs={logs} running={running} />
+      <LogPanel logs={logs} />
     </>
   );
 }
